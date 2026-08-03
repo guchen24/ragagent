@@ -1,0 +1,17 @@
+东之韵
+======
+
+This product is a modified distribution of RAGFlow, an open-source project
+licensed under the Apache License 2.0.
+
+Original project: https://github.com/infiniflow/ragflow
+Original copyright notices remain in the source files where they appear.
+
+Modifications applied on 2026-08-03:
+- Rebranded the user-facing product name to "东之韵".
+- Replaced the public logo and front-end visual identity.
+- Changed the main UI palette from the original blue/cyan identity to a
+  teal, ink, and warm-gold palette.
+- Removed original project community/documentation links from the product UI.
+
+This NOTICE is retained to satisfy open-source license attribution requirements.

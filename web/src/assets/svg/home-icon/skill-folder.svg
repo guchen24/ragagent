@@ -4,7 +4,7 @@
 <path d="M16 8.968L17.2307 8.45867M17.2307 5.39733L16 4.88667M19.396 3.232L18.8853 2M19.396 10.624L18.8853 11.8547M22.4573 3.232L22.968 2M22.9667 11.856L22.4573 10.624M24.6227 5.39733L25.8547 4.88667M24.6227 8.45867L25.8547 8.96933M24.9267 6.928C24.9267 9.13714 23.1358 10.928 20.9267 10.928C18.7175 10.928 16.9267 9.13714 16.9267 6.928C16.9267 4.71886 18.7175 2.928 20.9267 2.928C23.1358 2.928 24.9267 4.71886 24.9267 6.928Z" stroke="url(#paint2_linear_2839_15297)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 <defs>
 <linearGradient id="paint0_linear_2839_15297" x1="9.00049" y1="3.00195" x2="30.0005" y2="29.002" gradientUnits="userSpaceOnUse">
-<stop stop-color="#00BEB4"/>
+<stop stop-color="#0F8F82"/>
 <stop offset="1" stop-color="#00BE6F"/>
 </linearGradient>
 <linearGradient id="paint1_linear_2839_15297" x1="6.31224" y1="0.503555" x2="13.7116" y2="10.3087" gradientUnits="userSpaceOnUse">
@@ -12,7 +12,7 @@
 <stop offset="1" stop-color="#01C48D"/>
 </linearGradient>
 <linearGradient id="paint2_linear_2839_15297" x1="5.91825" y1="3.62484" x2="23.9137" y2="28.7657" gradientUnits="userSpaceOnUse">
-<stop stop-color="#00BEB4"/>
+<stop stop-color="#0F8F82"/>
 <stop offset="1" stop-color="#00BE6F"/>
 </linearGradient>
 </defs>

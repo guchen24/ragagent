@@ -56,7 +56,7 @@ const FallbackComponent: React.FC<FallbackComponentProps> = ({
           style={{
             marginRight: '12px',
             padding: '8px 16px',
-            backgroundColor: '#1890ff',
+            backgroundColor: '#0F8F82',
             color: 'white',
             border: 'none',
             borderRadius: '4px',

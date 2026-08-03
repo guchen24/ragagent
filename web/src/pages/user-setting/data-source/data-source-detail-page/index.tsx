@@ -215,7 +215,7 @@ const SourceDetailPage = () => {
       {/* <BackButton /> */}
       <Card className="bg-transparent border border-border-button px-5 pt-[10px] pb-5 rounded-md mt-5">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 p-0 pb-3">
-          {/* <Users className="mr-2 h-5 w-5 text-[#1677ff]" /> */}
+          {/* <Users className="mr-2 h-5 w-5 text-[#0F8F82]" /> */}
           <CardTitle className="text-2xl text-text-primary flex gap-1 items-center font-normal pb-3">
             {detailInfo?.icon}
             {detail?.name}

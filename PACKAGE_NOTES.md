@@ -1,6 +1,6 @@
-﻿# RAGFlow MinerU Stable Source Package
+# 东之韵 MinerU Stable Source Package
 
-This repository copy is prepared as a clean collaboration baseline.
+This repository copy is prepared as a clean collaboration baseline for 东之韵.
 
 ## Base
 - Upstream base: infiniflow/ragflow v0.26.4 era source
@@ -12,6 +12,7 @@ This repository copy is prepared as a clean collaboration baseline.
 - Cloud MinerU parser integration with DeepDOC fallback when MinerU is unavailable or result download fails.
 - Docker configuration for the local stable image.
 - Compatibility fixes for model type aliases and Elasticsearch fusion expression handling.
+- User-facing rebrand to 东之韵 with independent logo assets and a teal, ink, and warm-gold UI palette.
 
 ## Sensitive configuration
 - The real docker/.env file is intentionally excluded.

@@ -178,7 +178,7 @@ function LoginFormContent({
                 data-testid="auth-submit"
                 type="submit"
                 loading={loading}
-                className="bg-metallic-gradient border-b-[#00BEB4] border-b-2 hover:bg-metallic-gradient hover:border-b-[#02bcdd] w-full my-8"
+                className="bg-metallic-gradient border-b-[#D6A84F] border-b-2 hover:bg-metallic-gradient hover:border-b-[#E8C86D] w-full my-8"
               >
                 {title === 'login' ? t('login') : t('continue')}
               </ButtonLoading>
@@ -357,20 +357,20 @@ const Login = () => {
 
   return (
     <>
-      <Spotlight opcity={0.4} coverage={60} color={'rgb(128, 255, 248)'} />
+      <Spotlight opcity={0.4} coverage={60} color={'rgb(0, 150, 136)'} />
       <Spotlight
         opcity={0.3}
         coverage={12}
         X={'10%'}
         Y={'-10%'}
-        color={'rgb(128, 255, 248)'}
+        color={'rgb(214, 168, 79)'}
       />
       <Spotlight
         opcity={0.3}
         coverage={12}
         X={'90%'}
         Y={'-10%'}
-        color={'rgb(128, 255, 248)'}
+        color={'rgb(0, 150, 136)'}
       />
       <div className=" h-[inherit] relative overflow-auto">
         <BgSvg isPaused />
@@ -384,7 +384,7 @@ const Login = () => {
                 className="size-8 mr-[12] cursor-pointer"
               />
             </div>
-            <div className="text-xl font-bold self-center">RAGFlow</div>
+            <div className="text-xl font-bold self-center">东之韵</div>
           </div>
           <h1 className="text-[36px] font-medium  text-center mb-2">
             {t('title')}

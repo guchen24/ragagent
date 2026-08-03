@@ -52,11 +52,11 @@ export function RAGFlowLogo({
       <h1
         onClick={onClick}
         className={cn(
-          'text-4xl font-bold bg-gradient-to-l from-[#40EBE3] to-[#4A51FF] bg-clip-text',
-        )}
-      >
-        RAGFlow
-      </h1>
+          'text-4xl font-bold bg-gradient-to-l from-[#0F8F82] to-[#D6A84F] bg-clip-text',
+      )}
+    >
+      东之韵
+    </h1>
       {showEmbedIcon && <EmbedIcon></EmbedIcon>}
     </div>
   );

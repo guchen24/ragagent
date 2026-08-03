@@ -1,6 +1,6 @@
 import { type IArtifactGraphEntity } from '@/interfaces/database/dataset';
 
-export const EntityNodeColor = '#00BEB4';
+export const EntityNodeColor = '#0F8F82';
 export const ConceptNodeColor = '#4CACFF';
 
 export const MinNodeRadius = 4;
