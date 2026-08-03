@@ -12,7 +12,10 @@ export function PageContainer({
 }: React.PropsWithChildren<React.HTMLAttributes<HTMLDivElement>>) {
   return (
     <div
-      className={cn('size-full px-5 py-3 overflow-auto', className)}
+      className={cn(
+        'size-full overflow-auto px-4 py-5 md:px-6 lg:px-8 lg:py-7',
+        className,
+      )}
       {...props}
     />
   );

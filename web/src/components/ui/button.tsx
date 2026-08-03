@@ -18,7 +18,7 @@ const buttonVariants = cva(
         // Solid variant series:
         // Button has its own background color, may have borders
         default:
-          'bg-text-primary text-bg-base shadow-xs hover:bg-text-primary/90 focus-visible:bg-text-primary/90',
+          'bg-accent-primary text-white shadow-xs hover:bg-accent-primary/90 focus-visible:bg-accent-primary/90',
 
         secondary: `
           bg-bg-card
@@ -27,8 +27,8 @@ const buttonVariants = cva(
         `,
 
         highlighted: `
-          bg-text-primary text-bg-base border-b-4 border-b-accent-primary
-          hover:bg-text-primary/90 focus-visible:bg-text-primary/90
+          bg-accent-primary text-white border-b-4 border-b-[#C89B3C]
+          hover:bg-accent-primary/90 focus-visible:bg-accent-primary/90
         `,
 
         accent: `
@@ -44,9 +44,9 @@ const buttonVariants = cva(
         // Outline variant series
         // Button has transparent or greyish background, may have borders
         outline: `
-          text-text-secondary bg-bg-input border-0.5 border-border-button
-          hover:text-text-primary hover:bg-border-button hover:border-border-default
-          focus-visible:text-text-primary focus-visible:bg-border-button focus-visible:border-border-button
+          text-text-secondary bg-bg-component border-0.5 border-border-button
+          hover:text-accent-primary hover:bg-[#EAF5F2] hover:border-accent-primary
+          focus-visible:text-accent-primary focus-visible:bg-[#EAF5F2] focus-visible:border-accent-primary
         `, // light: bg=transparent, dark: bg-input
 
         dashed: `
@@ -59,8 +59,8 @@ const buttonVariants = cva(
 
         transparent: `
           text-text-secondary bg-transparent border-0.5 border-border-button
-          hover:text-text-primary hover:bg-border-button
-          focus-visible:text-text-primary focus-visible:bg-border-button focus-visible:border-border-button
+          hover:text-accent-primary hover:bg-[#EAF5F2]
+          focus-visible:text-accent-primary focus-visible:bg-[#EAF5F2] focus-visible:border-accent-primary
         `,
 
         danger: `
@@ -79,8 +79,8 @@ const buttonVariants = cva(
         // Button has transparent background, without borders
         ghost: `
           text-text-secondary
-          hover:bg-border-button focus-visible:bg-border-button
-          hover:text-text-primary focus-visible:text-text-primary
+          hover:bg-[#EAF5F2] focus-visible:bg-[#EAF5F2]
+          hover:text-accent-primary focus-visible:text-accent-primary
         `,
 
         delete: `

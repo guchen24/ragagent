@@ -4,22 +4,38 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 47.4% 11.2%;
+    --font-sans:
+      Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+      "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
 
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
+    --ink-teal: #0F8F82;
+    --warm-gold: #C89B3C;
+    --bg-gray: #F7F8FA;
+    --card-white: #FFFFFF;
+    --text-ink: #18211F;
+    --text-sub: #5A6360;
+    --divider: #E5E8EB;
+    --ok: #3FA776;
+    --warn: #C77B2B;
+    --err: #C9534D;
+    --nav-active-bg: #EAF5F2;
+
+    --background: var(--bg-gray);
+    --foreground: 166 16% 11%;
+
+    --muted: 170 22% 96%;
+    --muted-foreground: 168 5% 37%;
 
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 47.4% 11.2%;
 
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
+    --border: 200 8% 91%;
+    --input: 200 8% 91%;
 
     --card: 0 0% 100%;
     --card-foreground: 222.2 47.4% 11.2%;
 
-    --primary: 222.2 47.4% 11.2%;
+    --primary: 174 81% 31%;
     --primary-foreground: 210 40% 98%;
 
     --secondary: 210 40% 96.1%;
@@ -31,7 +47,7 @@
     --destructive: 0 100% 50%;
     --destructive-foreground: 210 40% 98%;
 
-    --ring: 215 20.2% 65.1%;
+    --ring: 174 81% 31%;
 
     --radius: 0.5rem;
 
@@ -43,15 +59,15 @@
     --colors-background-neutral-standard: white;
     --colors-background-neutral-strong: rgba(225, 237, 234, 1);
 
-    --button-blue-text: rgb(15, 143, 130);
+    --button-blue-text: var(--ink-teal);
 
     --colors-outline-sentiment-primary: rgba(15, 143, 130, 1);
     --colors-outline-neutral-strong: rgba(112, 107, 107, 0.15);
     --colors-outline-neutral-standard: rgba(53, 51, 65, 0.1);
 
-    --colors-text-core-standard: rgba(15, 143, 130, 1);
-    --colors-text-neutral-strong: rgba(16, 42, 42, 1);
-    --colors-text-neutral-standard: rgba(92, 111, 108, 1);
+    --colors-text-core-standard: var(--ink-teal);
+    --colors-text-neutral-strong: var(--text-ink);
+    --colors-text-neutral-standard: var(--text-sub);
     --colors-text-neutral-weak: rgba(128, 143, 138, 1);
     --colors-text-functional-danger: rgba(255, 81, 81, 1);
     --colors-text-inverse-strong: rgba(255, 255, 255, 1);
@@ -82,45 +98,45 @@
 
     --background-note: rgba(22, 22, 24, 0.1);
 
-    --background-highlight: rgba(76, 164, 231, 0.1);
+    --background-highlight: rgba(15, 143, 130, 0.1);
 
     --input-border: rgba(22, 22, 24, 0.2);
 
     --metallic: #46464a;
 
-    --bg-title: #f6f6f7;
+    --bg-title: var(--bg-gray);
     /* design colors */
 
-    --bg-base: #ffffff;
+    --bg-base: var(--bg-gray);
     /* card color , dividing line */
-    --bg-card: rgba(0, 0, 0, 0.05);
-    --bg-component: #ffffff;
-    --bg-input: rgba(0, 0, 0, 0.05);
-    --bg-canvas: 246 246 247;
-    --bg-list: 246 246 247;
+    --bg-card: rgba(15, 143, 130, 0.08);
+    --bg-component: var(--card-white);
+    --bg-input: rgba(247, 248, 250, 1);
+    --bg-canvas: 247 248 250;
+    --bg-list: 234 245 242;
     /* Button ,Body text, Input completed text */
 
     /* #161618 */
-    --text-primary: 22 22 24;
-    --text-secondary: 117 120 122;
+    --text-primary: 24 33 31;
+    --text-secondary: 90 99 96;
     --text-disabled: #b2b5b7;
     /* input placeholder color */
     --text-input-tip: #b2b5b7;
     /* Input  default color */
-    --border-default: rgba(0, 0, 0, 0.2);
+    --border-default: var(--divider);
     /* Input accent color */
-    --border-accent: #000000;
-    --border-button: rgba(0, 0, 0, 0.1);
+    --border-accent: var(--ink-teal);
+    --border-button: var(--divider);
     /* Regulators, parsing, switches, variables */
     --accent-primary: 15 143 130;
     /* Output Variables Box */
-    --bg-accent: rgba(76, 164, 231, 0.05);
+    --bg-accent: rgba(15, 143, 130, 0.08);
 
     /* --state-success: #3ba05c; */
-    --state-success: 59 160 92;
+    --state-success: 63 167 118;
     /* --state-warning: #767573; */
-    --state-warning: 250 173 20;
-    --state-error: 216 73 75;
+    --state-warning: 199 123 43;
+    --state-error: 201 83 77;
 
     --team-group: #5ab77e;
     --team-member: #5c96c8;
@@ -259,6 +275,7 @@
   }
   body {
     @apply bg-bg-base text-text-primary;
+    font-family: var(--font-sans);
     font-feature-settings:
       'rlig' 1,
       'calt' 1;

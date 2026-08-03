@@ -1,4 +1,4 @@
-import { type AxiosResponseHeaders } from 'axios';
+﻿import { type AxiosResponseHeaders } from 'axios';
 import { useContext, useEffect, useId } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
@@ -116,27 +116,27 @@ function AdminLogin() {
   return (
     <ScrollArea className="w-screen h-screen">
       <div className="relative h-max min-h-[100vh]">
-        <Spotlight opcity={0.4} coverage={60} color="rgb(128, 255, 248)" />
+        <Spotlight opcity={0.28} coverage={54} color="rgb(15, 143, 130)" />
         <Spotlight
           opcity={0.3}
           coverage={12}
           X="10%"
           Y="-10%"
-          color="rgb(128, 255, 248)"
+          color="rgb(200, 155, 60)"
         />
         <Spotlight
           opcity={0.3}
           coverage={12}
           X="90%"
           Y="-10%"
-          color="rgb(128, 255, 248)"
+          color="rgb(15, 143, 130)"
         />
 
         <BgSvg isPaused={true} />
 
         <div className="absolute top-3 left-0 w-full">
           <div className="absolute mt-12 ml-12 flex items-center">
-            <img className="size-8 mr-5" src="/logo.svg" alt="logo" />
+            <img className="mr-4 size-10" src="/logo.svg" alt="东之韵 logo" />
             <span className="text-xl font-bold">东之韵</span>
           </div>
 
@@ -147,7 +147,7 @@ function AdminLogin() {
 
         <div className="flex items-center justify-center w-screen">
           <div className="w-full max-w-[540px] mt-72 mb-48">
-            <Card className="w-full bg-bg-component rounded-2xl shadow-none backdrop-blur-sm">
+            <Card className="w-full rounded-xl border border-border-button bg-bg-component shadow-[0_20px_60px_rgba(16,42,42,0.08)] backdrop-blur-sm">
               <CardContent className="px-10 pt-14 pb-10">
                 <Form {...form}>
                   <form

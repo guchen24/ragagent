@@ -11,6 +11,7 @@ import {
   LucideUserCog,
   LucideUserStar,
   LucideZap,
+  Sparkles,
 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -89,47 +90,66 @@ const AdminNavigationLayout = () => {
   });
 
   return (
-    <main className="w-screen h-screen flex flex-row px-6 pt-12 pb-6 dark:*:focus-visible:ring-white">
-      <aside className="w-72 mr-6 flex flex-col gap-6">
-        <div className="flex items-center mb-6">
-          <img className="size-8 mr-5" src="/logo.svg" alt="logo" />
-          <span className="text-xl font-bold">{t('admin.title')}</span>
+    <main className="grid h-screen w-screen grid-cols-[240px_minmax(0,1fr)] bg-[#F7F8FA] dark:*:focus-visible:ring-white">
+      <aside className="flex min-h-0 flex-col border-r border-border-button bg-bg-component">
+        <div className="flex h-16 shrink-0 items-center px-5">
+          <img className="mr-3 size-10" src="/logo.svg" alt="东之韵 logo" />
+          <div className="min-w-0">
+            <span className="block truncate text-base font-semibold text-text-primary">
+              东之韵
+            </span>
+            <span className="block truncate text-xs text-text-secondary">
+              管理控制台
+            </span>
+          </div>
         </div>
 
-        <nav>
-          <ul className="space-y-4">
+        <nav className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+          <ul className="space-y-1">
             {navItems.map((it) => (
               <li key={it.path}>
                 <NavLink
                   to={it.path}
                   className={({ isActive }) =>
                     cn(
-                      'px-4 py-3 rounded-lg',
-                      'text-base w-full flex items-center justify-start text-text-secondary',
-                      'hover:bg-bg-card focus:bg-bg-card focus-visible:bg-bg-card',
-                      'hover:text-text-primary focus:text-text-primary focus-visible:text-text-primary',
-                      'active:text-text-primary',
+                      'relative flex h-11 w-full items-center justify-start rounded-lg px-3 text-sm text-text-secondary',
+                      'hover:bg-[#EAF5F2] hover:text-accent-primary focus:bg-[#EAF5F2] focus:text-accent-primary',
                       'transition-colors',
                       {
-                        'bg-bg-card text-text-primary': isActive,
+                        'bg-[#EAF5F2] font-medium text-accent-primary': isActive,
                       },
                     )
                   }
                 >
-                  {it.icon}
-                  <span className="ml-3">{it.name}</span>
+                  {({ isActive }) => (
+                    <>
+                      <span
+                        className={cn(
+                          'absolute left-1 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-transparent',
+                          isActive && 'bg-[#C89B3C]',
+                        )}
+                      />
+                      <span className="ml-2">{it.icon}</span>
+                      <span className="ml-3 truncate">{it.name}</span>
+                    </>
+                  )}
                 </NavLink>
               </li>
             ))}
           </ul>
         </nav>
 
-        <div className="mt-auto space-y-4">
-          <div className="flex justify-between items-center">
-            <span className="leading-none text-xs text-accent-primary">
+        <div className="border-t border-border-button p-4">
+          <div className="mb-3 rounded-xl border border-border-button bg-[#F7F8FA] p-3">
+            <div className="mb-3 flex items-center gap-2 text-xs text-text-secondary">
+              <Sparkles className="size-3.5 text-[#C89B3C]" />
+              系统运行版本
+            </div>
+            <span className="leading-none text-xs font-medium text-accent-primary">
               {version}
             </span>
-
+          </div>
+          <div className="mb-3 flex justify-end">
             <ThemeSwitch />
           </div>
 
@@ -144,7 +164,7 @@ const AdminNavigationLayout = () => {
         </div>
       </aside>
 
-      <section className="flex-1 h-full">
+      <section className="min-h-0 overflow-hidden p-6">
         <Outlet />
       </section>
     </main>

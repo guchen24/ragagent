@@ -1,4 +1,4 @@
-import SvgIcon from '@/components/svg-icon';
+﻿import SvgIcon from '@/components/svg-icon';
 import { useAuth } from '@/hooks/auth-hooks';
 import {
   useLogin,
@@ -178,7 +178,7 @@ function LoginFormContent({
                 data-testid="auth-submit"
                 type="submit"
                 loading={loading}
-                className="bg-metallic-gradient border-b-[#D6A84F] border-b-2 hover:bg-metallic-gradient hover:border-b-[#E8C86D] w-full my-8"
+                className="my-8 w-full border-b-2 border-b-[#C89B3C]"
               >
                 {title === 'login' ? t('login') : t('continue')}
               </ButtonLoading>
@@ -357,34 +357,37 @@ const Login = () => {
 
   return (
     <>
-      <Spotlight opcity={0.4} coverage={60} color={'rgb(0, 150, 136)'} />
+      <Spotlight opcity={0.28} coverage={54} color={'rgb(15, 143, 130)'} />
       <Spotlight
         opcity={0.3}
         coverage={12}
         X={'10%'}
         Y={'-10%'}
-        color={'rgb(214, 168, 79)'}
+        color={'rgb(200, 155, 60)'}
       />
       <Spotlight
         opcity={0.3}
         coverage={12}
         X={'90%'}
         Y={'-10%'}
-        color={'rgb(0, 150, 136)'}
+        color={'rgb(15, 143, 130)'}
       />
       <div className=" h-[inherit] relative overflow-auto">
         <BgSvg isPaused />
 
         <div className="z-20 absolute top-3 flex flex-col items-center mb-12 w-full text-text-primary">
           <div className="flex items-center mb-4 w-full pl-10 pt-10 ">
-            <div className="w-12 h-12 p-2 rounded-lg flex items-center justify-center mr-3">
+            <div className="mr-3 flex size-12 items-center justify-center rounded-lg border border-border-button bg-bg-component p-2">
               <img
                 src={'/logo.svg'}
-                alt="logo"
+                alt="东之韵 logo"
                 className="size-8 mr-[12] cursor-pointer"
               />
             </div>
-            <div className="text-xl font-bold self-center">东之韵</div>
+            <div className="self-center">
+              <div className="text-xl font-bold text-text-primary">东之韵</div>
+              <div className="text-xs text-text-secondary">智能工作台</div>
+            </div>
           </div>
           <h1 className="text-[36px] font-medium  text-center mb-2">
             {t('title')}
