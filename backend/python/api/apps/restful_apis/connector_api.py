@@ -28,6 +28,7 @@ from api.db import InputType
 from api.db.services.connector_service import ConnectorService, SyncLogsService
 from api.utils.api_utils import get_data_error_result, get_json_result, get_request_json, validate_request
 from api.utils.pagination_utils import validate_rest_api_page_size
+from api.utils.sync_schedule import normalize_sync_schedule
 from common.constants import RetCode, TaskStatus
 from common.data_source.config import GOOGLE_DRIVE_WEB_OAUTH_REDIRECT_URI, GMAIL_WEB_OAUTH_REDIRECT_URI, BOX_WEB_OAUTH_REDIRECT_URI, DocumentSource
 from common.data_source.google_util.constant import WEB_OAUTH_POPUP_TEMPLATE, GOOGLE_SCOPES
@@ -63,7 +64,21 @@ async def update_connector(connector_id):
 
     should_sleep = False
     if req:
-        update_fields = {fld: req[fld] for fld in ["prune_freq", "refresh_freq", "config", "timeout_secs"] if fld in req}
+        config = req.get("config") if isinstance(req.get("config"), dict) else None
+        schedule_config = config.get("sync_schedule") if config else None
+        try:
+            if schedule_config is not None:
+                normalized, refresh_freq, prune_freq = normalize_sync_schedule(schedule_config, req.get("refresh_freq", conn.refresh_freq), req.get("prune_freq", conn.prune_freq))
+                config["sync_schedule"] = normalized
+                req["config"] = config
+                req["refresh_freq"] = refresh_freq
+                req["prune_freq"] = prune_freq
+                req["status"] = TaskStatus.SCHEDULE if normalized["enabled"] else TaskStatus.CANCEL
+                req["reschedule"] = True
+        except ValueError as exc:
+            return get_data_error_result(message=str(exc), code=RetCode.ARGUMENT_ERROR)
+
+        update_fields = {fld: req[fld] for fld in ["prune_freq", "refresh_freq", "config", "timeout_secs", "status"] if fld in req}
         if update_fields:
             update_fields["id"] = connector_id
             ConnectorService.update_by_id(connector_id, update_fields)
@@ -71,7 +86,8 @@ async def update_connector(connector_id):
 
         if req.get("reschedule"):
             ConnectorService.cancel_tasks(connector_id)
-            ConnectorService.schedule_tasks(connector_id)
+            if req.get("status") not in [TaskStatus.CANCEL, "CANCEL"]:
+                ConnectorService.schedule_tasks(connector_id)
         elif req.get("status") in [TaskStatus.CANCEL, "CANCEL"]:
             ConnectorService.cancel_tasks(connector_id)
         elif req.get("status") in [TaskStatus.SCHEDULE, "SCHEDULE"]:
@@ -93,17 +109,29 @@ async def create_connector():
     req = await get_request_json()
     if req:
         req["id"] = get_uuid()
+        config = req.get("config") if isinstance(req.get("config"), dict) else {}
+        try:
+            schedule_config = config.get("sync_schedule")
+            refresh_freq = int(req.get("refresh_freq", 5))
+            prune_freq = int(req.get("prune_freq", 5))
+            if schedule_config is not None:
+                normalized, refresh_freq, prune_freq = normalize_sync_schedule(schedule_config, refresh_freq, prune_freq)
+                config["sync_schedule"] = normalized
+            else:
+                config["sync_schedule"] = {"enabled": False, "cron": "", "incremental": True}
+        except ValueError as exc:
+            return get_data_error_result(message=str(exc), code=RetCode.ARGUMENT_ERROR)
         conn = {
             "id": req["id"],
             "tenant_id": current_user.id,
             "name": req["name"],
             "source": req["source"],
             "input_type": InputType.POLL,
-            "config": req["config"],
-            "refresh_freq": int(req.get("refresh_freq", 5)),
-            "prune_freq": int(req.get("prune_freq", 5)),
+            "config": config,
+            "refresh_freq": refresh_freq,
+            "prune_freq": prune_freq,
             "timeout_secs": int(req.get("timeout_secs", 60 * 29)),
-            "status": TaskStatus.UNSTART,
+            "status": TaskStatus.SCHEDULE if config["sync_schedule"]["enabled"] else TaskStatus.UNSTART,
         }
         ConnectorService.save(**conn)
 

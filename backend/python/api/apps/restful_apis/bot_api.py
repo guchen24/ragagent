@@ -16,6 +16,7 @@
 import copy
 import json
 import re
+import os
 
 import logging
 
@@ -37,7 +38,7 @@ from api.db.services.search_service import SearchService
 from api.db.services.user_service import UserTenantService
 from api.db.joint_services.tenant_model_service import get_tenant_default_model_by_type, resolve_model_config
 from common.misc_utils import thread_pool_exec
-from api.utils.api_utils import get_error_data_result, get_json_result, add_tenant_id_to_kwargs, get_result, get_request_json, server_error_response, validate_request
+from api.utils.api_utils import get_error_data_result, get_json_result, add_tenant_id_to_kwargs, get_result, get_request_json, server_error_response, validate_request, safe_error_message, get_request_id
 from rag.app.tag import label_question
 from rag.prompts.template import load_prompt
 from rag.prompts.generator import cross_languages, keyword_extraction
@@ -171,8 +172,8 @@ async def agent_bot_completions(agent_id, tenant_id=None):
                 async for answer in agent_completion(tenant_id, agent_id, **req):
                     yield answer
             except Exception as e:
-                logging.exception(e)
-                error_result = get_error_data_result(message=str(e) or "Unknown error")
+                logging.exception("Agent completion stream failed request_id=%s", get_request_id())
+                error_result = get_error_data_result(message=safe_error_message(e))
                 yield (
                     "data:"
                     + json.dumps(
@@ -241,8 +242,8 @@ async def agent_bot_completions(agent_id, tenant_id=None):
             final_ans["data"]["structured"] = structured_output
         return get_result(data=final_ans)
     except Exception as e:
-        logging.exception(e)
-        return get_error_data_result(message=str(e) or "Unknown error")
+        logging.exception("Agent completion failed request_id=%s", get_request_id())
+        return get_error_data_result(message=safe_error_message(e))
 
 
 @manager.route("/agentbots/<agent_id>/inputs", methods=["GET"])  # noqa: F821
@@ -314,7 +315,9 @@ async def ask_about_embedded(tenant_id=None):
             async for ans in async_ask(req["question"], req["kb_ids"], uid, chat_llm_name=chat_llm_name, search_config=search_config):
                 yield "data:" + json.dumps({"code": 0, "message": "", "data": ans}, ensure_ascii=False) + "\n\n"
         except Exception as e:
-            yield "data:" + json.dumps({"code": 500, "message": str(e), "data": {"answer": "**ERROR**: " + str(e), "reference": []}}, ensure_ascii=False) + "\n\n"
+            logging.exception("Search bot stream failed request_id=%s", get_request_id())
+            message = safe_error_message(e)
+            yield "data:" + json.dumps({"code": 500, "message": message, "data": {"answer": "**ERROR**: " + message, "reference": [], "request_id": get_request_id()}}, ensure_ascii=False) + "\n\n"
         yield "data:" + json.dumps({"code": 0, "message": "", "data": True}, ensure_ascii=False) + "\n\n"
 
     resp = Response(stream(), mimetype="text/event-stream")
@@ -333,19 +336,32 @@ async def retrieval_test_embedded(tenant_id=None):
     req = await get_request_json()
     page = int(req.get("page", 1))
     size = int(req.get("size", 30))
-    question = req["question"]
+    question = req["question"] if isinstance(req["question"], str) else ""
+    question = question.strip()
+    max_query_length = max(1, int(os.environ.get("RAGFLOW_SEARCH_MAX_QUERY_LENGTH", "8192")))
+    if not question:
+        return get_error_data_result("`question` must not be empty")
+    if len(question) > max_query_length:
+        return get_error_data_result(f"`question` must be {max_query_length} characters or less")
     kb_ids = req["kb_id"]
     if isinstance(kb_ids, str):
         kb_ids = [kb_ids]
     if not kb_ids:
         return get_json_result(data=False, message="Please specify dataset firstly.", code=RetCode.DATA_ERROR)
     doc_ids = req.get("doc_ids", [])
-    similarity_threshold = float(req.get("similarity_threshold", 0.0))
-    vector_similarity_weight = float(req.get("vector_similarity_weight", 0.3))
+    try:
+        similarity_threshold = float(req.get("similarity_threshold", 0.0))
+        vector_similarity_weight = float(req.get("vector_similarity_weight", 0.3))
+    except (TypeError, ValueError):
+        return get_error_data_result("`similarity_threshold` and `vector_similarity_weight` must be numeric")
     use_kg = req.get("use_kg", False)
-    top = int(req.get("top_k", 1024))
-    if top <= 0:
-        return get_error_data_result("`top_k` must be greater than 0")
+    try:
+        top = int(req.get("top_k", 1024))
+    except (TypeError, ValueError):
+        return get_error_data_result("`top_k` must be a valid integer")
+    max_top_k = max(1, int(os.environ.get("RAGFLOW_SEARCH_MAX_TOP_K", "2048")))
+    if top <= 0 or top > max_top_k:
+        return get_error_data_result(f"`top_k` must be between 1 and {max_top_k}")
     langs = req.get("cross_languages", [])
     rerank_id = req.get("rerank_id", "")
     if not tenant_id:

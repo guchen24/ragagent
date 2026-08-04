@@ -72,11 +72,14 @@ from common import settings
 from common.constants import ParserType, RetCode, TaskStatus, SANDBOX_ARTIFACT_BUCKET
 from common.metadata_utils import convert_conditions, meta_filter, turn2jsonschema
 from common.misc_utils import get_uuid, thread_pool_exec
-from api.utils.file_utils import filename_type, thumbnail
+from api.utils.file_utils import filename_type, thumbnail, safe_upload_filename
 from api.utils.file_response import apply_preview_file_response_headers
 from api.utils.web_utils import CONTENT_TYPE_MAP, html2pdf, is_valid_url, apply_safe_file_response_headers
 from common.ssrf_guard import assert_url_is_safe
 from rag.nlp import search
+
+
+MAX_UPLOAD_FILES = max(1, int(os.environ.get("RAGFLOW_MAX_UPLOAD_FILES", "50")))
 
 
 def _normalize_parser_config_compilation_template_group_ids(parser_config) -> bool:
@@ -628,12 +631,23 @@ async def _upload_local_documents(kb, tenant_id):
         return get_error_data_result(message="No file part!", code=RetCode.ARGUMENT_ERROR)
 
     file_objs = files.getlist("file")
+    if len(file_objs) > MAX_UPLOAD_FILES:
+        return get_error_data_result(
+            message=f"You can upload at most {MAX_UPLOAD_FILES} files at once.",
+            code=RetCode.ARGUMENT_ERROR,
+        )
+
     for file_obj in file_objs:
         if file_obj is None or file_obj.filename is None or file_obj.filename == "":
             logging.error("No file selected!")
             return get_error_data_result(message="No file selected!", code=RetCode.ARGUMENT_ERROR)
-        if len(file_obj.filename.encode("utf-8")) > FILE_NAME_LEN_LIMIT:
-            msg = f"File name must be {FILE_NAME_LEN_LIMIT} bytes or less."
+        try:
+            file_obj.filename = safe_upload_filename(file_obj.filename)
+        except ValueError as exc:
+            logging.error("Rejected upload filename: %s", exc)
+            return get_error_data_result(message=str(exc), code=RetCode.ARGUMENT_ERROR)
+        if file_obj.content_length is not None and file_obj.content_length > settings.DOC_MAXIMUM_SIZE:
+            msg = f"File size must be {int(settings.DOC_MAXIMUM_SIZE / 1024 / 1024)} MiB or less."
             logging.error(msg)
             return get_error_data_result(message=msg, code=RetCode.ARGUMENT_ERROR)
 

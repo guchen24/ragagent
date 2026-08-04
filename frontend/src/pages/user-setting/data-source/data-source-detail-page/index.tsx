@@ -3,20 +3,20 @@ import {
   DynamicFormRef,
   FormFieldConfig,
   FormFieldType,
-} from '@/components/dynamic-form';
+} from "@/components/dynamic-form";
 import {
   SyncScheduleForm,
   SyncScheduleValue,
-} from '@/components/dongzhiyun/sync-schedule-form';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
-import { RunningStatus, RunningStatusOld } from '@/constants/knowledge';
-import { isEqual } from 'lodash';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FieldValues } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
+} from "@/components/dongzhiyun/sync-schedule-form";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
+import { RunningStatus, RunningStatusOld } from "@/constants/knowledge";
+import { isEqual } from "lodash";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FieldValues } from "react-hook-form";
+import { useTranslation } from "react-i18next";
 import {
   DataSourceFormDefaultValues,
   DataSourceKey,
@@ -25,14 +25,14 @@ import {
   getDataSourceFieldsWithExtras,
   mergeDataSourceFormValues,
   useDataSourceInfo,
-} from '../constant';
+} from "../constant";
 import {
   useAddDataSource,
   useFetchDataSourceDetail,
   useTestDataSource,
   useUpdateDataSourceStatus,
-} from '../hooks';
-import { DataSourceLogsTable } from './log-table';
+} from "../hooks";
+import { DataSourceLogsTable } from "./log-table";
 
 const SourceDetailPage = () => {
   const { t } = useTranslation();
@@ -51,7 +51,7 @@ const SourceDetailPage = () => {
   const [isDirty, setIsDirty] = useState(false);
   const [syncSchedule, setSyncSchedule] = useState<SyncScheduleValue>({
     enabled: false,
-    cron: '',
+    cron: "",
     incremental: true,
     refreshFreq: 60,
     pruneFreq: 60,
@@ -60,8 +60,8 @@ const SourceDetailPage = () => {
   const customFields = useMemo(() => {
     return [
       {
-        label: t('setting.dataSourcePruneFreq'),
-        name: 'prune_freq',
+        label: t("setting.dataSourcePruneFreq"),
+        name: "prune_freq",
         type: FormFieldType.Number,
         required: false,
         shouldRender: (values: any) => !!values?.config?.sync_deleted_files,
@@ -72,7 +72,7 @@ const SourceDetailPage = () => {
               type={FormFieldType.Number}
               suffix={
                 <span className="px-2 text-text-secondary italic">
-                  {t('setting.minutes')}
+                  {t("setting.minutes")}
                 </span>
               }
             />
@@ -80,8 +80,8 @@ const SourceDetailPage = () => {
         },
       },
       {
-        label: t('setting.dataSourceRefreshFreq'),
-        name: 'refresh_freq',
+        label: t("setting.dataSourceRefreshFreq"),
+        name: "refresh_freq",
         type: FormFieldType.Number,
         required: false,
         render: (fieldProps: FormFieldConfig) => (
@@ -90,15 +90,15 @@ const SourceDetailPage = () => {
             type={FormFieldType.Number}
             suffix={
               <span className="px-2 text-text-secondary italic">
-                {t('setting.minutes')}
+                {t("setting.minutes")}
               </span>
             }
           />
         ),
       },
       {
-        label: t('setting.dataSourceTimeoutSecs'),
-        name: 'timeout_secs',
+        label: t("setting.dataSourceTimeoutSecs"),
+        name: "timeout_secs",
         type: FormFieldType.Number,
         required: false,
         render: (fieldProps: FormFieldConfig) => (
@@ -109,7 +109,7 @@ const SourceDetailPage = () => {
                 type={FormFieldType.Number}
                 suffix={
                   <span className="px-2 text-text-secondary italic">
-                    {t('setting.seconds')}
+                    {t("setting.seconds")}
                   </span>
                 }
               />
@@ -125,7 +125,7 @@ const SourceDetailPage = () => {
       return [];
     }
     const baseFields = getDataSourceFormBaseFields(t).map((field) =>
-      field.name === 'name' ? { ...field, disabled: true } : { ...field },
+      field.name === "name" ? { ...field, disabled: true } : { ...field },
     );
     const allFields = [
       ...baseFields,
@@ -177,42 +177,47 @@ const SourceDetailPage = () => {
 
   const actionMode = useMemo(() => {
     if (isDirty) {
-      return 'save' as const;
+      return "save" as const;
     }
 
     if (isUnstarted) {
-      return 'save' as const;
+      return "save" as const;
     }
 
     if (isConnectorActive) {
-      return 'stop' as const;
+      return "stop" as const;
     }
 
-    return 'resume' as const;
+    return "resume" as const;
   }, [isConnectorActive, isDirty, isUnstarted]);
 
   const handlePrimaryAction = useCallback(() => {
-    if (actionMode === 'save') {
+    if (actionMode === "save") {
       onSubmit();
       return;
     }
     updateStatus(
-      actionMode === 'resume' ? RunningStatus.SCHEDULE : RunningStatus.CANCEL,
+      actionMode === "resume" ? RunningStatus.SCHEDULE : RunningStatus.CANCEL,
     );
   }, [actionMode, onSubmit, updateStatus]);
 
   const primaryActionLabel = useMemo(() => {
-    if (actionMode === 'stop') return t('common.stop');
-    if (actionMode === 'resume') return t('common.resume');
-    return t('common.save');
+    if (actionMode === "stop") return t("common.stop");
+    if (actionMode === "resume") return t("common.resume");
+    return t("common.save");
   }, [actionMode, t]);
 
   useEffect(() => {
     setIsDirty(false);
+    const savedSchedule = detail?.config?.sync_schedule;
     setSyncSchedule({
-      enabled: Boolean(detail?.config?.sync_schedule?.enabled),
-      cron: detail?.config?.sync_schedule?.cron || '',
-      incremental: detail?.config?.sync_schedule?.incremental ?? true,
+      enabled:
+        savedSchedule?.enabled ??
+        [RunningStatusOld.SCHEDULE, RunningStatusOld.RUNNING].includes(
+          detail?.status as RunningStatusOld,
+        ),
+      cron: savedSchedule?.cron || "",
+      incremental: savedSchedule?.incremental ?? true,
       refreshFreq: Number(detail?.refresh_freq) || 60,
       pruneFreq: Number(detail?.prune_freq) || 60,
     });
@@ -281,7 +286,7 @@ const SourceDetailPage = () => {
                 disabled={testLoading}
                 loading={testLoading}
               >
-                {t('setting.restApiTestConnection')}
+                {t("setting.restApiTestConnection")}
               </Button>
             )}
             <Button
@@ -289,8 +294,8 @@ const SourceDetailPage = () => {
               onClick={handlePrimaryAction}
               disabled={addLoading || statusUpdateLoading}
               loading={
-                (addLoading && actionMode === 'save') ||
-                (statusUpdateLoading && actionMode !== 'save')
+                (addLoading && actionMode === "save") ||
+                (statusUpdateLoading && actionMode !== "save")
               }
             >
               {primaryActionLabel}
@@ -298,7 +303,7 @@ const SourceDetailPage = () => {
           </div>
           <section className="flex flex-col gap-2">
             <div className="text-2xl text-text-primary mb-2">
-              {t('setting.log')}
+              {t("setting.log")}
             </div>
             <DataSourceLogsTable autoRefresh={isConnectorActive} />
           </section>

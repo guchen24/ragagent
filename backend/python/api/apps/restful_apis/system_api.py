@@ -22,7 +22,7 @@ from timeit import default_timer as timer
 from quart import jsonify
 
 from api.apps import login_required, current_user
-from api.utils.api_utils import get_json_result, get_data_error_result, server_error_response, generate_confirmation_token
+from api.utils.api_utils import get_json_result, get_data_error_result, server_error_response, generate_confirmation_token, get_request_id, safe_error_message
 from api.utils.health_utils import run_health_checks, get_oceanbase_status
 from common.versions import get_ragflow_version
 from common.time_utils import current_timestamp, datetime_format
@@ -113,7 +113,7 @@ def status():
             "type": "unknown",
             "status": "red",
             "elapsed": "{:.1f}".format((timer() - st) * 1000.0),
-            "error": str(e),
+            "error": "dependency_unavailable",
         }
 
     st = timer()
@@ -129,7 +129,7 @@ def status():
             "storage": settings.STORAGE_IMPL_TYPE.lower(),
             "status": "red",
             "elapsed": "{:.1f}".format((timer() - st) * 1000.0),
-            "error": str(e),
+            "error": "dependency_unavailable",
         }
 
     st = timer()
@@ -145,7 +145,7 @@ def status():
             "database": settings.DATABASE_TYPE.lower(),
             "status": "red",
             "elapsed": "{:.1f}".format((timer() - st) * 1000.0),
-            "error": str(e),
+            "error": "dependency_unavailable",
         }
 
     st = timer()
@@ -160,7 +160,7 @@ def status():
         res["redis"] = {
             "status": "red",
             "elapsed": "{:.1f}".format((timer() - st) * 1000.0),
-            "error": str(e),
+            "error": "dependency_unavailable",
         }
 
     task_executor_heartbeats = {}
@@ -205,7 +205,8 @@ def oceanbase_status():
         status_info = get_oceanbase_status()
         return get_json_result(data=status_info)
     except Exception as e:
-        return get_json_result(data={"status": "error", "message": f"Failed to get OceanBase status: {str(e)}"}, code=500)
+        logging.exception("Unable to get OceanBase status request_id=%s", get_request_id())
+        return get_json_result(data={"status": "error", "message": safe_error_message(e), "request_id": get_request_id()}, code=500)
 
 
 @manager.route("/system/config", methods=["GET"])  # noqa: F821
@@ -235,8 +236,29 @@ def get_config():
 
 @manager.route("/system/healthz", methods=["GET"])  # noqa: F821
 def healthz():
+    """Liveness probe: the HTTP process is alive; dependencies belong to readyz."""
+    return jsonify({"status": "alive", "request_id": get_request_id()}), 200
+
+
+def _public_readiness_result(result: dict) -> dict:
+    """Remove connection details and exception text from health responses."""
+    public = {key: value for key, value in result.items() if key != "_meta"}
+    meta = result.get("_meta") or {}
+    if meta:
+        public["dependencies"] = {
+            name: {"status": "unavailable", "elapsed": details.get("elapsed")}
+            for name, details in meta.items()
+            if isinstance(details, dict)
+        }
+    public["request_id"] = get_request_id()
+    return public
+
+
+@manager.route("/system/readyz", methods=["GET"])  # noqa: F821
+def readyz():
+    """Readiness probe for the database, cache, document engine and storage."""
     result, all_ok = run_health_checks()
-    return jsonify(result), (200 if all_ok else 500)
+    return jsonify(_public_readiness_result(result)), (200 if all_ok else 503)
 
 
 @manager.route("/system/tokens", methods=["GET"])  # noqa: F821

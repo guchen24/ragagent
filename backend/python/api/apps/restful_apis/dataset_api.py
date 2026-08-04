@@ -363,7 +363,9 @@ def list_datasets(tenant_id):
           items:
             type: object
     """
-    if request.args.get("type") == "filter":
+    # Older frontend builds used `filter=filter`; the current API documents
+    # `type=filter`. Keep both spellings during the migration window.
+    if request.args.get("type") == "filter" or request.args.get("filter") == "filter":
         try:
             success, result = dataset_api_service.list_dataset_filters(tenant_id)
             if success:

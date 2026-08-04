@@ -94,6 +94,7 @@ if __name__ == "__main__":
     logging.info(f"project base: {get_project_base_directory()}")
     show_configs()
     settings.init_settings()
+    settings.validate_startup_configuration()
     settings.print_rag_settings()
 
     if RAGFLOW_DEBUGPY_LISTEN > 0:

@@ -39,7 +39,7 @@ from common.ssrf_guard import assert_url_is_safe
 from common.constants import TaskStatus, FileSource, ParserType, MAXIMUM_PAGE_NUMBER
 from api.db.services.knowledgebase_service import KnowledgebaseService
 from api.db.services.task_service import TaskService
-from api.utils.file_utils import filename_type, read_potential_broken_pdf, thumbnail_img, sanitize_path
+from api.utils.file_utils import filename_type, read_potential_broken_pdf, thumbnail_img, sanitize_path, safe_upload_filename, validate_upload_blob
 from rag.llm.cv_model import GptV4
 from common import settings
 
@@ -529,6 +529,12 @@ class FileService(CommonService):
 
         err, files = [], []
         for file in file_objs:
+            try:
+                filename = safe_upload_filename(getattr(file, "filename", None))
+            except ValueError as exc:
+                err.append(f"{getattr(file, 'filename', '')}: {exc}")
+                continue
+
             doc_id = file.id if hasattr(file, "id") else get_uuid()
             e, doc = DocumentService.get_by_id(doc_id)
             if e:
@@ -541,9 +547,15 @@ class FileService(CommonService):
                             kb.id,
                         )
                         user_msg = "Existing document id collision with another knowledge base; skipping update."
-                        err.append(file.filename + ": " + user_msg)
+                        err.append(filename + ": " + user_msg)
                         continue
+                    declared_size = getattr(file, "content_length", None)
+                    if declared_size is not None and declared_size > settings.DOC_MAXIMUM_SIZE:
+                        raise ValueError(f"File size must be {int(settings.DOC_MAXIMUM_SIZE / 1024 / 1024)} MiB or less.")
                     blob = file.read()
+                    if len(blob) > settings.DOC_MAXIMUM_SIZE:
+                        raise ValueError(f"File size must be {int(settings.DOC_MAXIMUM_SIZE / 1024 / 1024)} MiB or less.")
+                    validate_upload_blob(filename, blob)
                     # Connector-supplied fingerprint (e.g. xxhash128(S3 ETag))
                     # takes precedence: for connector-sourced docs the bypass
                     # path uses the fingerprint as content_hash, so reverting
@@ -560,11 +572,11 @@ class FileService(CommonService):
                         files.append((doc, blob))
                 except Exception as exc:
                     logging.exception(f"Failed to update document {doc_id}: {exc}")
-                    err.append(file.filename + ": " + str(exc))
+                    err.append(filename + ": " + str(exc))
                 continue
             try:
-                DocumentService.check_doc_health(kb.tenant_id, file.filename)
-                filename = duplicate_name(DocumentService.query, name=file.filename, kb_id=kb.id)
+                DocumentService.check_doc_health(kb.tenant_id, filename)
+                filename = duplicate_name(DocumentService.query, name=filename, kb_id=kb.id)
                 filetype = filename_type(filename)
                 if filetype == FileType.OTHER.value:
                     raise RuntimeError("This type of file has not been supported yet!")
@@ -573,7 +585,13 @@ class FileService(CommonService):
                 while settings.STORAGE_IMPL.obj_exist(kb.id, location):
                     location += "_"
 
+                declared_size = getattr(file, "content_length", None)
+                if declared_size is not None and declared_size > settings.DOC_MAXIMUM_SIZE:
+                    raise ValueError(f"File size must be {int(settings.DOC_MAXIMUM_SIZE / 1024 / 1024)} MiB or less.")
                 blob = file.read()
+                if len(blob) > settings.DOC_MAXIMUM_SIZE:
+                    raise ValueError(f"File size must be {int(settings.DOC_MAXIMUM_SIZE / 1024 / 1024)} MiB or less.")
+                validate_upload_blob(filename, blob)
                 if filetype == FileType.PDF.value:
                     blob = read_potential_broken_pdf(blob)
                 settings.STORAGE_IMPL.put(kb.id, location, blob)
@@ -606,7 +624,7 @@ class FileService(CommonService):
                 FileService.add_file_from_kb(doc, kb_folder["id"], kb.tenant_id)
                 files.append((doc, blob))
             except Exception as e:
-                err.append(file.filename + ": " + str(e))
+                err.append(filename + ": " + str(e))
 
         return err, files
 

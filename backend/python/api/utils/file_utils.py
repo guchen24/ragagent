@@ -24,6 +24,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import zipfile
 from io import BytesIO
 
 import pdfplumber
@@ -37,6 +38,8 @@ from api.db import FileType
 MAX_BLOB_SIZE_THUMBNAIL = 50 * 1024 * 1024  # 50 MiB for thumbnail generation
 MAX_BLOB_SIZE_PDF = 100 * 1024 * 1024  # 100 MiB for PDF repair / read
 GHOSTSCRIPT_TIMEOUT_SEC = 120  # Timeout for Ghostscript subprocess
+MAX_ARCHIVE_ENTRIES = max(1, int(os.environ.get("RAGFLOW_MAX_ARCHIVE_ENTRIES", "10000")))
+MAX_ARCHIVE_EXPANDED_BYTES = max(1, int(os.environ.get("RAGFLOW_MAX_ARCHIVE_EXPANDED_BYTES", str(512 * 1024 * 1024))))
 
 LOCK_KEY_pdfplumber = "global_shared_lock_pdfplumber"
 if LOCK_KEY_pdfplumber not in sys.modules:
@@ -49,10 +52,71 @@ def _normalize_filename_for_type(filename):
         return "", False
     if not isinstance(filename, str):
         return "", False
-    base = os.path.basename(filename).strip()
-    if not base or len(base) > FILE_NAME_LEN_LIMIT:
+    base = os.path.basename(filename.replace("\\", "/")).strip()
+    if not base or len(base.encode("utf-8")) > FILE_NAME_LEN_LIMIT:
         return "", False
     return base.lower(), True
+
+
+def safe_upload_filename(filename: str | None) -> str:
+    """Validate and normalize a multipart filename before it reaches storage."""
+    if not isinstance(filename, str) or "\x00" in filename or any(ord(char) < 32 for char in filename):
+        raise ValueError("File name is missing or contains an invalid character.")
+
+    base = os.path.basename(filename.replace("\\", "/")).strip()
+    if not base or base in {".", ".."}:
+        raise ValueError("File name is required.")
+    if len(base.encode("utf-8")) > FILE_NAME_LEN_LIMIT:
+        raise ValueError(f"File name must be {FILE_NAME_LEN_LIMIT} bytes or less.")
+    return base
+
+
+def validate_upload_blob(filename: str, blob: bytes) -> None:
+    """Validate lightweight file signatures and archive expansion limits."""
+    if not isinstance(blob, (bytes, bytearray)):
+        raise ValueError("Uploaded file content is invalid.")
+
+    suffix = os.path.splitext(filename.lower())[1]
+    archive_suffixes = {".docx", ".xlsx", ".xlsm", ".pptx", ".epub", ".pages", ".numbers", ".key"}
+    if suffix in archive_suffixes:
+        if not bytes(blob).startswith(b"PK"):
+            raise ValueError("The uploaded office/archive file has an invalid file signature.")
+        try:
+            with zipfile.ZipFile(BytesIO(blob)) as archive:
+                members = archive.infolist()
+                if len(members) > MAX_ARCHIVE_ENTRIES:
+                    raise ValueError(f"Archive contains too many files; limit is {MAX_ARCHIVE_ENTRIES}.")
+                expanded_size = 0
+                for member in members:
+                    name = member.filename.replace("\\", "/")
+                    if name.startswith("/") or any(part == ".." for part in name.split("/")):
+                        raise ValueError("Archive contains an unsafe path.")
+                    if (member.external_attr >> 16) & 0o170000 == 0o120000:
+                        raise ValueError("Archive symlinks are not supported.")
+                    expanded_size += max(0, member.file_size)
+                    if expanded_size > MAX_ARCHIVE_EXPANDED_BYTES:
+                        raise ValueError("Archive expands beyond the configured safety limit.")
+                    if member.compress_size == 0 and member.file_size > 0:
+                        raise ValueError("Archive contains an invalid compressed entry.")
+                    if member.compress_size and member.file_size / member.compress_size > 1000:
+                        raise ValueError("Archive contains an excessive compression ratio.")
+        except zipfile.BadZipFile as exc:
+            raise ValueError("The uploaded office/archive file is not a valid archive.") from exc
+
+    visual_signatures = {
+        ".png": (b"\x89PNG\r\n\x1a\n",),
+        ".jpg": (b"\xff\xd8\xff",),
+        ".jpeg": (b"\xff\xd8\xff",),
+        ".gif": (b"GIF87a", b"GIF89a"),
+        ".webp": (b"RIFF",),
+    }
+    expected_signatures = visual_signatures.get(suffix)
+    if expected_signatures and not any(bytes(blob).startswith(signature) for signature in expected_signatures):
+        raise ValueError("The uploaded image has an invalid file signature.")
+
+    audio_signatures = (b"RIFF", b"OggS", b"ID3", b"fLaC")
+    if suffix in {".wav", ".ogg", ".opus", ".mp3", ".flac"} and not bytes(blob).startswith(audio_signatures):
+        raise ValueError("The uploaded audio file has an invalid file signature.")
 
 
 def filename_type(filename):

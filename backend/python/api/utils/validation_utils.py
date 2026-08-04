@@ -15,6 +15,7 @@
 #
 import logging
 import math
+import os
 import pathlib
 import re
 from collections import Counter
@@ -31,6 +32,11 @@ from api.constants import DATASET_NAME_LIMIT, FILE_NAME_LEN_LIMIT
 from api.db import FileType
 from api.utils.pagination_utils import validate_rest_api_page_size
 from common.constants import RetCode
+
+SEARCH_MAX_PAGE_SIZE = max(1, int(os.environ.get("RAGFLOW_SEARCH_MAX_SIZE", "100")))
+SEARCH_MAX_TOP_K = max(1, int(os.environ.get("RAGFLOW_SEARCH_MAX_TOP_K", "2048")))
+SEARCH_MAX_QUERY_LENGTH = max(1, int(os.environ.get("RAGFLOW_SEARCH_MAX_QUERY_LENGTH", "8192")))
+SEARCH_MAX_FILTER_IDS = max(1, int(os.environ.get("RAGFLOW_SEARCH_MAX_FILTER_IDS", "200")))
 
 
 async def validate_and_parse_json_request(
@@ -937,15 +943,15 @@ class SearchDatasetReq(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1), Field(...)]
-    doc_ids: Annotated[list[str], Field(default=[])]
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=SEARCH_MAX_QUERY_LENGTH), Field(...)]
+    doc_ids: Annotated[list[str], Field(default_factory=list, max_length=SEARCH_MAX_FILTER_IDS)]
     page: Annotated[int, Field(default=1, ge=1)]
-    size: Annotated[int, Field(default=30, ge=1)]
-    top_k: Annotated[int, Field(default=1024, ge=1)]
+    size: Annotated[int, Field(default=30, ge=1, le=SEARCH_MAX_PAGE_SIZE)]
+    top_k: Annotated[int, Field(default=1024, ge=1, le=SEARCH_MAX_TOP_K)]
     similarity_threshold: Annotated[float, Field(default=0.0, ge=0.0, le=1.0)]
     vector_similarity_weight: Annotated[float, Field(default=0.3, ge=0.0, le=1.0)]
     use_kg: Annotated[bool, Field(default=False)]
-    cross_languages: Annotated[list[str], Field(default=[])]
+    cross_languages: Annotated[list[str], Field(default_factory=list, max_length=32)]
     keyword: Annotated[bool, Field(default=False)]
     search_id: Annotated[str | None, Field(default=None)]
     rerank_id: Annotated[str | None, Field(default=None)]
@@ -958,16 +964,16 @@ class SearchDatasetsReq(BaseModel):
 
     model_config = ConfigDict(extra="ignore")
 
-    dataset_ids: Annotated[list[str], Field(..., min_length=1)]
-    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1), Field(...)]
-    doc_ids: Annotated[list[str], Field(default=[])]
+    dataset_ids: Annotated[list[str], Field(..., min_length=1, max_length=SEARCH_MAX_FILTER_IDS)]
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=SEARCH_MAX_QUERY_LENGTH), Field(...)]
+    doc_ids: Annotated[list[str], Field(default_factory=list, max_length=SEARCH_MAX_FILTER_IDS)]
     page: Annotated[int, Field(default=1, ge=1)]
-    size: Annotated[int, Field(default=30, ge=1)]
-    top_k: Annotated[int, Field(default=1024, ge=1)]
+    size: Annotated[int, Field(default=30, ge=1, le=SEARCH_MAX_PAGE_SIZE)]
+    top_k: Annotated[int, Field(default=1024, ge=1, le=SEARCH_MAX_TOP_K)]
     similarity_threshold: Annotated[float, Field(default=0.0, ge=0.0, le=1.0)]
     vector_similarity_weight: Annotated[float, Field(default=0.3, ge=0.0, le=1.0)]
     use_kg: Annotated[bool, Field(default=False)]
-    cross_languages: Annotated[list[str], Field(default=[])]
+    cross_languages: Annotated[list[str], Field(default_factory=list, max_length=32)]
     keyword: Annotated[bool, Field(default=False)]
     search_id: Annotated[str | None, Field(default=None)]
     rerank_id: Annotated[str | None, Field(default=None)]
@@ -1003,7 +1009,7 @@ class ListDatasetReq(BaseListReq):
     """Request model for listing datasets."""
 
     include_parsing_status: Annotated[bool, Field(default=False)]
-    ext: Annotated[dict, Field(default={})]
+    ext: Annotated[dict, Field(default_factory=dict)]
 
 
 # ---- File Management Request Models ----

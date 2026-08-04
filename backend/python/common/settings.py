@@ -172,6 +172,37 @@ def init_secret_key():
     return None
 
 
+def validate_startup_configuration():
+    """Fail fast on unsafe production settings while keeping local Docker simple."""
+    environment = os.environ.get("RAGFLOW_ENV", "local").strip().lower()
+    if environment not in {"production", "prod", "staging"}:
+        return
+
+    errors = []
+    configured_secret = os.environ.get("RAGFLOW_SECRET_KEY", "").strip()
+    if len(configured_secret) < 32 and not (SECRET_KEY and len(str(SECRET_KEY)) >= 32):
+        errors.append("RAGFLOW_SECRET_KEY must be at least 32 characters")
+
+    if os.environ.get("ALLOW_ANY_HOST", "0").strip().lower() in {"1", "true", "yes"}:
+        errors.append("ALLOW_ANY_HOST must be disabled")
+
+    for variable in ("MYSQL_PASSWORD", "REDIS_PASSWORD", "MINIO_PASSWORD", "ELASTIC_PASSWORD"):
+        value = os.environ.get(variable, "").strip()
+        if not value:
+            errors.append(f"{variable} is required")
+        elif value.lower() in {"password", "changeme", "infini_rag_flow", "minioadmin"}:
+            errors.append(f"{variable} must not use a default password")
+
+    mineru_backend = os.environ.get("MINERU_BACKEND", "").strip().lower()
+    if mineru_backend == "cloud" and not os.environ.get("MINERU_TOKEN", "").strip():
+        errors.append("MINERU_TOKEN is required when MINERU_BACKEND=cloud")
+
+    if errors:
+        raise RuntimeError("Startup configuration validation failed: " + "; ".join(errors))
+
+    logging.info("Startup configuration validation passed for environment=%s", environment)
+
+
 def get_secret_key():
     global SECRET_KEY
     if SECRET_KEY is None:

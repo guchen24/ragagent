@@ -1,6 +1,6 @@
-import FileStatusBadge from '@/components/file-status-badge';
-import { RAGFlowAvatar } from '@/components/ragflow-avatar';
-import { RAGFlowPagination } from '@/components/ui/ragflow-pagination';
+import FileStatusBadge from "@/components/file-status-badge";
+import { RAGFlowAvatar } from "@/components/ragflow-avatar";
+import { RAGFlowPagination } from "@/components/ui/ragflow-pagination";
 import {
   Table,
   TableBody,
@@ -8,11 +8,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from '@/components/ui/table';
-import { RunningStatusMap } from '@/constants/knowledge';
-import { RunningStatus } from '@/pages/dataset/dataset/constant';
-import { Routes } from '@/routes';
-import { formatDate } from '@/utils/date';
+} from "@/components/ui/table";
+import { RunningStatusMap, RunningStatusOld } from "@/constants/knowledge";
+import { RunningStatus } from "@/pages/dataset/dataset/constant";
+import { Routes } from "@/routes";
+import { formatDate } from "@/utils/date";
 import {
   ColumnDef,
   flexRender,
@@ -21,13 +21,13 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable,
-} from '@tanstack/react-table';
-import { t } from 'i18next';
-import { pick } from 'lodash';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { useLogListDataSource } from '../hooks';
-import { IDataSourceLog } from '../interface';
+} from "@tanstack/react-table";
+import { t } from "i18next";
+import { pick } from "lodash";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
+import { useLogListDataSource } from "../hooks";
+import { IDataSourceLog } from "../interface";
 
 const formatDuration = (seconds: number) => {
   const safeSeconds = Math.max(0, seconds);
@@ -46,7 +46,7 @@ const formatDuration = (seconds: number) => {
 
 const getTaskCountdownSeconds = (row: IDataSourceLog, now: number) => {
   const freqMinutes =
-    row.task_type === 'prune'
+    row.task_type === "prune"
       ? Number(row.prune_freq || 0)
       : Number(row.refresh_freq || 0);
   const scheduledAt = row.time_started
@@ -65,7 +65,7 @@ const TaskCountdown = ({ row, now }: { row: IDataSourceLog; now: number }) => {
   const remainingSeconds = getTaskCountdownSeconds(row, now);
 
   if (remainingSeconds === null) {
-    return '';
+    return "";
   }
 
   return (
@@ -76,23 +76,27 @@ const TaskCountdown = ({ row, now }: { row: IDataSourceLog; now: number }) => {
 };
 
 const getSummary = (row: IDataSourceLog, now: number) => {
-  if (row.status === RunningStatus.SCHEDULE || row.status === '5') {
+  const status = String(row.status);
+  if (
+    status === RunningStatus.SCHEDULE ||
+    status === RunningStatusOld.SCHEDULE
+  ) {
     return <TaskCountdown row={row} now={now} />;
   }
 
-  if (row.status === RunningStatus.RUNNING || row.status === '1') {
-    return row.task_type === 'prune' ? 'Prune in progress' : 'Sync in progress';
+  if (status === RunningStatus.RUNNING || status === RunningStatusOld.RUNNING) {
+    return row.task_type === "prune" ? "Prune in progress" : "Sync in progress";
   }
 
-  if (row.status === RunningStatus.FAIL || row.status === '4') {
-    return row.error_msg || 'Task failed';
+  if (status === RunningStatus.FAIL || status === RunningStatusOld.FAIL) {
+    return row.error_msg || "Task failed";
   }
 
-  if (row.status === RunningStatus.CANCEL || row.status === '2') {
-    return '';
+  if (status === RunningStatus.CANCEL || status === RunningStatusOld.CANCEL) {
+    return "";
   }
 
-  if (row.task_type === 'prune') {
+  if (row.task_type === "prune") {
     return `deleted=${row.docs_removed_from_index || 0}, error=${row.error_count || 0}`;
   }
 
@@ -111,19 +115,19 @@ const columns = ({
 }) => {
   return [
     {
-      accessorKey: 'update_date',
-      header: t('setting.timeStarted'),
+      accessorKey: "update_date",
+      header: t("setting.timeStarted"),
       cell: ({ row }) => (
         <div className="flex items-center gap-2 text-text-primary">
           {row.original.update_date
             ? formatDate(row.original.update_date)
-            : '-'}
+            : "-"}
         </div>
       ),
     },
     {
-      accessorKey: 'status',
-      header: t('knowledgeDetails.status'),
+      accessorKey: "status",
+      header: t("knowledgeDetails.status"),
       cell: ({ row }) => (
         <FileStatusBadge
           status={row.original.status as RunningStatus}
@@ -133,8 +137,8 @@ const columns = ({
       ),
     },
     {
-      accessorKey: 'kb_name',
-      header: t('knowledgeDetails.dataset'),
+      accessorKey: "kb_name",
+      header: t("knowledgeDetails.dataset"),
       cell: ({ row }) => {
         return (
           <div
@@ -154,13 +158,13 @@ const columns = ({
       },
     },
     {
-      accessorKey: 'task_type',
-      header: 'Task Type',
-      cell: ({ row }) => row.original.task_type || 'sync',
+      accessorKey: "task_type",
+      header: "Task Type",
+      cell: ({ row }) => row.original.task_type || "sync",
     },
     {
-      id: 'summary',
-      header: 'Summary',
+      id: "summary",
+      header: "Summary",
       cell: ({ row }) => (
         <div className="max-w-[32rem] whitespace-normal break-words text-text-primary">
           {getSummary(row.original as IDataSourceLog, now)}
@@ -254,7 +258,7 @@ export const DataSourceLogsTable = ({
             table.getRowModel().rows.map((row) => (
               <TableRow
                 key={row.id}
-                data-state={row.getIsSelected() && 'selected'}
+                data-state={row.getIsSelected() && "selected"}
                 className="group"
               >
                 {row.getVisibleCells().map((cell) => (
@@ -270,7 +274,7 @@ export const DataSourceLogsTable = ({
           ) : (
             <TableRow>
               <TableCell colSpan={5} className="h-24 text-center">
-                {t('common.noData')}
+                {t("common.noData")}
               </TableCell>
             </TableRow>
           )}
@@ -284,7 +288,7 @@ export const DataSourceLogsTable = ({
             onChange={(page, pageSize) => setPagination({ page, pageSize })}
           /> */}
           <RAGFlowPagination
-            {...pick(pagination, 'current', 'pageSize')}
+            {...pick(pagination, "current", "pageSize")}
             total={pagination.total}
             onChange={(page, pageSize) => {
               setPagination({ page, pageSize });

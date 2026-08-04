@@ -17,6 +17,7 @@ import logging
 import os
 import sys
 import time
+from uuid import uuid4
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from quart import Blueprint, Quart, request, g, current_app, session, jsonify
@@ -82,6 +83,19 @@ app.config["MAX_CONTENT_LENGTH"] = int(os.environ.get("MAX_CONTENT_LENGTH", 1024
 app.config["SECRET_KEY"] = settings.get_secret_key()
 app.secret_key = settings.get_secret_key()
 commands.register_commands(app)
+
+
+@app.before_request
+async def attach_request_id():
+    """Attach a bounded correlation id to every request and downstream log entry."""
+    incoming = request.headers.get("X-Request-ID", "").strip()
+    g.request_id = incoming[:128] if incoming else uuid4().hex
+
+
+@app.after_request
+async def expose_request_id(response):
+    response.headers["X-Request-ID"] = str(getattr(g, "request_id", "unknown"))
+    return response
 
 from functools import wraps
 from typing import ParamSpec, TypeVar

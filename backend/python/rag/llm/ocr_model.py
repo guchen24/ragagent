@@ -56,6 +56,14 @@ class MinerUOcrModel(Base, MinerUParser):
             # lower-case keys (UI), upper-case MINERU_* (env auto-provision), env vars
             return config.get(key, config.get(env_key, os.environ.get(env_key, default)))
 
+        def _resolve_number(key: str, env_key: str, default: float, integer: bool = False):
+            raw = _resolve_config(key, env_key, default)
+            try:
+                return int(raw) if integer else float(raw)
+            except (TypeError, ValueError):
+                logging.warning("Invalid MinerU numeric setting %s=%r; using default %s", env_key, raw, default)
+                return int(default) if integer else float(default)
+
         self.mineru_api = _resolve_config("mineru_apiserver", "MINERU_APISERVER", "")
         self.mineru_output_dir = _resolve_config("mineru_output_dir", "MINERU_OUTPUT_DIR", "")
         self.mineru_backend = _resolve_config("mineru_backend", "MINERU_BACKEND", "pipeline")
@@ -63,6 +71,14 @@ class MinerUOcrModel(Base, MinerUParser):
         self.mineru_delete_output = bool(int(_resolve_config("mineru_delete_output", "MINERU_DELETE_OUTPUT", 1)))
         self.mineru_token = _resolve_config("mineru_token", "MINERU_TOKEN", "")
         self.mineru_model_version = _resolve_config("mineru_model_version", "MINERU_MODEL_VERSION", "")
+        self.mineru_cloud_init_timeout = _resolve_number("mineru_cloud_init_timeout", "MINERU_CLOUD_INIT_TIMEOUT", 60)
+        self.mineru_cloud_upload_timeout = _resolve_number("mineru_cloud_upload_timeout", "MINERU_CLOUD_UPLOAD_TIMEOUT", 600)
+        self.mineru_cloud_poll_timeout = _resolve_number("mineru_cloud_poll_timeout", "MINERU_CLOUD_POLL_TIMEOUT", 60)
+        self.mineru_cloud_total_timeout = _resolve_number("mineru_cloud_total_timeout", "MINERU_CLOUD_TOTAL_TIMEOUT", 1800)
+        self.mineru_cloud_download_timeout = _resolve_number("mineru_cloud_download_timeout", "MINERU_CLOUD_DOWNLOAD_TIMEOUT", 600)
+        self.mineru_cloud_poll_interval = _resolve_number("mineru_cloud_poll_interval", "MINERU_CLOUD_POLL_INTERVAL", 5)
+        self.mineru_cloud_download_retries = _resolve_number("mineru_cloud_download_retries", "MINERU_CLOUD_DOWNLOAD_RETRIES", 3, integer=True)
+        self.mineru_api_timeout = _resolve_number("mineru_api_timeout", "MINERU_API_TIMEOUT", 1800)
 
         # Redact sensitive config keys before logging
         redacted_config = {}
@@ -79,6 +95,14 @@ class MinerUOcrModel(Base, MinerUParser):
             mineru_server_url=self.mineru_server_url,
             mineru_token=self.mineru_token,
             mineru_model_version=self.mineru_model_version,
+            cloud_init_timeout=self.mineru_cloud_init_timeout,
+            cloud_upload_timeout=self.mineru_cloud_upload_timeout,
+            cloud_poll_timeout=self.mineru_cloud_poll_timeout,
+            cloud_total_timeout=self.mineru_cloud_total_timeout,
+            cloud_download_timeout=self.mineru_cloud_download_timeout,
+            cloud_poll_interval=self.mineru_cloud_poll_interval,
+            cloud_download_retries=self.mineru_cloud_download_retries,
+            api_timeout=self.mineru_api_timeout,
         )
 
     def check_available(self, backend: Optional[str] = None, server_url: Optional[str] = None) -> tuple[bool, str]:

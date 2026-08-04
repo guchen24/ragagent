@@ -42,6 +42,8 @@ from api.utils.api_utils import (
     get_json_result,
     get_request_json,
     server_error_response,
+    safe_error_message,
+    get_request_id,
     validate_request,
 )
 from api.utils.pagination_utils import validate_rest_api_page_size
@@ -1043,7 +1045,8 @@ async def tts():
     try:
         default_tts_model_config = get_tenant_default_model_by_type(current_user.id, LLMType.TTS)
     except Exception as e:
-        return get_data_error_result(message=str(e))
+        logging.exception("Unable to resolve TTS model request_id=%s", get_request_id())
+        return get_data_error_result(message=safe_error_message(e))
 
     tts_mdl = LLMBundle(current_user.id, default_tts_model_config)
 
@@ -1053,7 +1056,9 @@ async def tts():
                 for chunk in tts_mdl.tts(txt):
                     yield chunk
         except Exception as e:
-            yield ("data:" + json.dumps({"code": 500, "message": str(e), "data": {"answer": "**ERROR**: " + str(e)}}, ensure_ascii=False)).encode("utf-8")
+            logging.exception("TTS stream failed request_id=%s", get_request_id())
+            message = safe_error_message(e)
+            yield ("data:" + json.dumps({"code": 500, "message": message, "data": {"answer": "**ERROR**: " + message, "request_id": get_request_id()}}, ensure_ascii=False)).encode("utf-8")
 
     resp = Response(stream_audio(), mimetype="audio/mpeg")
     resp.headers.add_header("Cache-Control", "no-cache")
@@ -1097,7 +1102,8 @@ async def transcription():
     try:
         default_asr_model_config = get_tenant_default_model_by_type(current_user.id, LLMType.ASR)
     except Exception as e:
-        return get_data_error_result(message=str(e))
+        logging.exception("Unable to resolve ASR model request_id=%s", get_request_id())
+        return get_data_error_result(message=safe_error_message(e))
 
     asr_mdl = LLMBundle(current_user.id, default_asr_model_config)
     if not stream_mode:
@@ -1113,7 +1119,8 @@ async def transcription():
             for evt in asr_mdl.stream_transcription(temp_audio_path):
                 yield f"data: {json.dumps(evt, ensure_ascii=False)}\n\n"
         except Exception as e:
-            err = {"event": "error", "text": str(e)}
+            logging.exception("ASR stream failed request_id=%s", get_request_id())
+            err = {"event": "error", "text": safe_error_message(e), "request_id": get_request_id()}
             yield f"data: {json.dumps(err, ensure_ascii=False)}\n\n"
         finally:
             try:
@@ -1334,8 +1341,9 @@ async def session_completion(chat_id_in_arg=""):
                 if conv is not None and store_history_messages:
                     await thread_pool_exec(ConversationService.update_by_id, conv.id, conv.to_dict())
             except Exception as ex:
-                logging.exception(ex)
-                yield "data:" + json.dumps({"code": 500, "message": str(ex), "data": {"answer": "**ERROR**: " + str(ex), "reference": []}}, ensure_ascii=False) + "\n\n"
+                logging.exception("Chat completion stream failed request_id=%s", get_request_id())
+                message = safe_error_message(ex)
+                yield "data:" + json.dumps({"code": 500, "message": message, "data": {"answer": "**ERROR**: " + message, "reference": [], "request_id": get_request_id()}}, ensure_ascii=False) + "\n\n"
             yield "data:" + json.dumps({"code": 0, "message": "", "data": True}, ensure_ascii=False) + "\n\n"
 
         if stream_mode:

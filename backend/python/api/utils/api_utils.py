@@ -29,6 +29,7 @@ import requests
 from quart import (
     jsonify,
     request,
+    g,
     has_app_context,
 )
 from werkzeug.exceptions import BadRequest as WerkzeugBadRequest
@@ -50,6 +51,29 @@ from common import settings
 from common.misc_utils import thread_pool_exec
 
 requests.models.complexjson.dumps = functools.partial(json.dumps, cls=CustomJSONEncoder)
+
+
+def get_request_id() -> str:
+    """Return the request correlation id, creating a local fallback when needed."""
+    if has_app_context():
+        request_id = getattr(g, "request_id", None)
+        if request_id:
+            return str(request_id)
+    return request.headers.get("X-Request-ID", "unknown") or "unknown"
+
+
+def safe_error_message(error: Exception | None, default: str = "服务暂时不可用，请稍后重试。") -> str:
+    """Map internal exceptions to a user-safe message without exposing secrets or paths."""
+    if error is None:
+        return default
+    if isinstance(error, (TimeoutError, asyncio.TimeoutError)):
+        return "服务响应超时，请稍后重试。"
+    text = str(error).lower()
+    if "unauthorized" in text or "401" in text or "accessdenied" in text or "403" in text:
+        return "外部服务访问被拒绝，请检查模型或连接器凭证。"
+    if "not_found" in text or "not found" in text:
+        return "请求的资源不存在或尚未准备完成。"
+    return default
 
 
 def _safe_jsonify(payload: dict):
@@ -135,23 +159,32 @@ def get_data_error_result(code=RetCode.DATA_ERROR, message="Sorry! Data missing!
 
 def server_error_response(e):
     # Quart invokes this handler outside the original except block, so we must pass exc_info manually.
-    logging.error("Unhandled exception during request", exc_info=(type(e), e, e.__traceback__))
+    request_id = get_request_id()
+    logging.error("Unhandled exception during request request_id=%s", request_id, exc_info=(type(e), e, e.__traceback__))
     try:
         msg = repr(e).lower()
         if getattr(e, "code", None) == 401 or ("unauthorized" in msg) or ("401" in msg):
-            resp = get_json_result(code=RetCode.UNAUTHORIZED, message="Unauthorized")
+            resp = get_json_result(code=RetCode.UNAUTHORIZED, message="Unauthorized", data={"request_id": request_id})
             resp.status_code = RetCode.UNAUTHORIZED
             return resp
     except Exception as ex:
-        logging.warning(f"error checking authorization: {ex}")
+        logging.warning("error checking authorization request_id=%s: %s", request_id, ex)
 
     if repr(e).find("index_not_found_exception") >= 0:
-        return get_json_result(code=RetCode.EXCEPTION_ERROR, message="No chunk found, please upload file and parse it.")
+        return get_json_result(
+            code=RetCode.EXCEPTION_ERROR,
+            message="No chunk found, please upload file and parse it.",
+            data={"request_id": request_id},
+        )
 
     if "not_found" in str(e):
-        return get_error_data_result(message="No chunk found! Check the chunk status please!")
+        return get_json_result(
+            code=RetCode.EXCEPTION_ERROR,
+            message="No chunk found! Check the chunk status please!",
+            data={"request_id": request_id},
+        )
 
-    return get_json_result(code=RetCode.EXCEPTION_ERROR, message=repr(e))
+    return get_json_result(code=RetCode.EXCEPTION_ERROR, message=safe_error_message(e), data={"request_id": request_id})
 
 
 def validate_request(*args, **kwargs):

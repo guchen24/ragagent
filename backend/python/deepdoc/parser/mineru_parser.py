@@ -151,11 +151,27 @@ class MinerUParser(RAGFlowPdfParser):
         mineru_server_url: str = "",
         mineru_token: str = "",
         mineru_model_version: str = "",
+        cloud_init_timeout: float = 60,
+        cloud_upload_timeout: float = 600,
+        cloud_poll_timeout: float = 60,
+        cloud_total_timeout: float = 1800,
+        cloud_download_timeout: float = 600,
+        cloud_poll_interval: float = 5,
+        cloud_download_retries: int = 3,
+        api_timeout: float = 1800,
     ):
         self.mineru_api = mineru_api.rstrip("/")
         self.mineru_server_url = mineru_server_url.rstrip("/")
         self.mineru_token = (mineru_token or "").strip()
         self.mineru_model_version = (mineru_model_version or "").strip()
+        self.cloud_init_timeout = max(1.0, float(cloud_init_timeout))
+        self.cloud_upload_timeout = max(1.0, float(cloud_upload_timeout))
+        self.cloud_poll_timeout = max(1.0, float(cloud_poll_timeout))
+        self.cloud_total_timeout = max(1.0, float(cloud_total_timeout))
+        self.cloud_download_timeout = max(1.0, float(cloud_download_timeout))
+        self.cloud_poll_interval = max(0.5, float(cloud_poll_interval))
+        self.cloud_download_retries = max(1, int(cloud_download_retries))
+        self.api_timeout = max(1.0, float(api_timeout))
         self.outlines = []
         self.logger = logging.getLogger(self.__class__.__name__)
 
@@ -320,7 +336,7 @@ class MinerUParser(RAGFlowPdfParser):
             callback(0.20, "[MinerU] request cloud upload url")
 
         try:
-            init_resp = requests.post(f"{api_base}/api/v4/file-urls/batch", headers=headers, json=payload, timeout=60)
+            init_resp = requests.post(f"{api_base}/api/v4/file-urls/batch", headers=headers, json=payload, timeout=self.cloud_init_timeout)
             init_resp.raise_for_status()
             init_json = init_resp.json()
             if init_json.get("code") not in (0, "0", None):
@@ -334,17 +350,17 @@ class MinerUParser(RAGFlowPdfParser):
 
             upload_url = file_urls[0]
             with open(pdf_file_path, "rb") as pdf_file:
-                upload_resp = requests.put(upload_url, data=pdf_file, timeout=600)
+                upload_resp = requests.put(upload_url, data=pdf_file, timeout=self.cloud_upload_timeout)
                 upload_resp.raise_for_status()
             if callback:
                 callback(0.35, "[MinerU] uploaded PDF to cloud")
 
             result_url = f"{api_base}/api/v4/extract-results/batch/{batch_id}"
-            deadline = time.time() + 1800
+            deadline = time.time() + self.cloud_total_timeout
             full_zip_url = None
             last_status = ""
             while time.time() < deadline:
-                poll_resp = requests.get(result_url, headers={"Authorization": f"Bearer {self.mineru_token}"}, timeout=60)
+                poll_resp = requests.get(result_url, headers={"Authorization": f"Bearer {self.mineru_token}"}, timeout=self.cloud_poll_timeout)
                 poll_resp.raise_for_status()
                 poll_json = poll_resp.json()
                 if poll_json.get("code") not in (0, "0", None):
@@ -373,7 +389,7 @@ class MinerUParser(RAGFlowPdfParser):
 
                 if callback:
                     callback(0.55, f"[MinerU] cloud parsing batch {batch_id}")
-                time.sleep(5)
+                time.sleep(self.cloud_poll_interval)
 
             if not full_zip_url:
                 raise TimeoutError(f"[MinerU] cloud parse timed out for batch {batch_id}")
@@ -381,9 +397,9 @@ class MinerUParser(RAGFlowPdfParser):
             if callback:
                 callback(0.70, "[MinerU] downloading cloud result zip")
             last_download_error = None
-            for attempt in range(1, 4):
+            for attempt in range(1, self.cloud_download_retries + 1):
                 try:
-                    with requests.get(full_zip_url, stream=True, timeout=600) as zip_resp:
+                    with requests.get(full_zip_url, stream=True, timeout=self.cloud_download_timeout) as zip_resp:
                         zip_resp.raise_for_status()
                         with open(output_zip_path, "wb") as f:
                             zip_resp.raw.decode_content = True
@@ -393,7 +409,7 @@ class MinerUParser(RAGFlowPdfParser):
                 except requests.RequestException as exc:
                     last_download_error = exc
                     self.logger.warning("[MinerU] cloud result zip download failed attempt=%s: %s", attempt, exc)
-                    time.sleep(3 * attempt)
+                    time.sleep(min(30, self.cloud_poll_interval * attempt))
             if last_download_error:
                 raise last_download_error
 
@@ -462,7 +478,7 @@ class MinerUParser(RAGFlowPdfParser):
                     files=files,
                     data=data,
                     headers=headers,
-                    timeout=1800,
+                    timeout=self.api_timeout,
                     stream=True,
                 ) as response:
                     response.raise_for_status()

@@ -18,6 +18,7 @@ import binascii
 import datetime
 import json
 import logging
+import os
 import re
 
 import xxhash
@@ -325,9 +326,15 @@ async def retrieval_test(tenant_id):
         return get_result(message="Datasets use different embedding models.", code=RetCode.DATA_ERROR)
     if "question" not in req:
         return get_error_data_result("`question` is required.")
-    page = int(req.get("page", 1))
-    size = validate_rest_api_page_size(int(req.get("page_size", 30)))
-    question = req["question"].strip() if isinstance(req["question"], str) else req["question"]
+    try:
+        page = int(req.get("page", 1))
+        size = validate_rest_api_page_size(int(req.get("page_size", 30)))
+    except (TypeError, ValueError):
+        return get_error_data_result("`page` and `page_size` must be valid integers")
+    question = req["question"].strip() if isinstance(req["question"], str) else ""
+    max_query_length = max(1, int(os.environ.get("RAGFLOW_SEARCH_MAX_QUERY_LENGTH", "8192")))
+    if len(question) > max_query_length:
+        return get_error_data_result(f"`question` must be {max_query_length} characters or less")
     if not question:
         return get_result(data={"total": 0, "chunks": [], "doc_aggs": {}})
     doc_ids = req.get("document_ids", [])
@@ -352,11 +359,15 @@ async def retrieval_test(tenant_id):
                 doc_ids = ["-999"]
         else:
             doc_ids = None
-    similarity_threshold = float(req.get("similarity_threshold", 0.2))
-    vector_similarity_weight = float(req.get("vector_similarity_weight", 0.3))
-    top = int(req.get("top_k", 1024))
-    if top <= 0:
-        return get_error_data_result("`top_k` must be greater than 0")
+    try:
+        similarity_threshold = float(req.get("similarity_threshold", 0.2))
+        vector_similarity_weight = float(req.get("vector_similarity_weight", 0.3))
+        top = int(req.get("top_k", 1024))
+    except (TypeError, ValueError):
+        return get_error_data_result("`similarity_threshold`, `vector_similarity_weight`, and `top_k` must be numeric")
+    max_top_k = max(1, int(os.environ.get("RAGFLOW_SEARCH_MAX_TOP_K", "2048")))
+    if top <= 0 or top > max_top_k:
+        return get_error_data_result(f"`top_k` must be between 1 and {max_top_k}")
     highlight_val = req.get("highlight", None)
     if highlight_val is None:
         highlight = False

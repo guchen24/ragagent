@@ -1,6 +1,6 @@
-import React from 'react';
-import { useTranslation } from 'react-i18next';
-import { isRouteErrorResponse, useRouteError } from 'react-router';
+import React from "react";
+import { useTranslation } from "react-i18next";
+import { isRouteErrorResponse, useRouteError } from "react-router";
 
 interface FallbackComponentProps {
   error?: Error;
@@ -16,12 +16,12 @@ const FallbackComponent: React.FC<FallbackComponentProps> = ({
   const error =
     errorProp ?? (routeError instanceof Error ? routeError : undefined);
 
-  let routeErrorDataStr = '';
+  let routeErrorDataStr = "";
   if (isRouteErrorResponse(routeError)) {
-    if (typeof routeError.data === 'string') {
+    if (typeof routeError.data === "string") {
       routeErrorDataStr = routeError.data;
     } else if (routeError.data == null) {
-      routeErrorDataStr = 'no body';
+      routeErrorDataStr = "no body";
     } else {
       try {
         routeErrorDataStr = JSON.stringify(routeError.data);
@@ -32,52 +32,61 @@ const FallbackComponent: React.FC<FallbackComponentProps> = ({
   }
 
   const errorMessage = isRouteErrorResponse(routeError)
-    ? `${routeError.status} ${routeError.statusText}${routeErrorDataStr ? `: ${routeErrorDataStr}` : ''}`
+    ? `${routeError.status} ${routeError.statusText}${routeErrorDataStr ? `: ${routeErrorDataStr}` : ""}`
     : (error?.toString() ?? (routeError ? String(routeError) : undefined));
+  const showTechnicalDetails = process.env.NODE_ENV === "development";
 
   return (
-    <div style={{ padding: '20px', textAlign: 'center' }}>
-      <h2>{t('error_boundary.title', 'Something went wrong')}</h2>
+    <div style={{ padding: "20px", textAlign: "center" }}>
+      <h2>{t("error_boundary.title", "Something went wrong")}</h2>
       <p>
         {t(
-          'error_boundary.description',
-          'Sorry, an error occurred while loading the page.',
+          "error_boundary.description",
+          "Sorry, an error occurred while loading the page.",
         )}
       </p>
-      {errorMessage && (
+      {showTechnicalDetails && errorMessage && (
         <details open className="mt-4 whitespace-pre-wrap">
-          <summary>{t('error_boundary.details', 'Error details')}</summary>
+          <summary>{t("error_boundary.details", "Error details")}</summary>
           {errorMessage}
         </details>
       )}
-      <div style={{ marginTop: '16px' }}>
+      {!showTechnicalDetails && (
+        <p className="mt-3 text-sm text-gray-500">
+          {t(
+            "error_boundary.contact",
+            "Please retry the operation. If the problem continues, contact an administrator.",
+          )}
+        </p>
+      )}
+      <div style={{ marginTop: "16px" }}>
         <button
           onClick={() => window.location.reload()}
           style={{
-            marginRight: '12px',
-            padding: '8px 16px',
-            backgroundColor: '#0F8F82',
-            color: 'white',
-            border: 'none',
-            borderRadius: '4px',
-            cursor: 'pointer',
+            marginRight: "12px",
+            padding: "8px 16px",
+            backgroundColor: "#0F8F82",
+            color: "white",
+            border: "none",
+            borderRadius: "4px",
+            cursor: "pointer",
           }}
         >
-          {t('error_boundary.reload', 'Reload Page')}
+          {t("error_boundary.reload", "Reload Page")}
         </button>
         {reset && (
           <button
             onClick={reset}
             style={{
-              padding: '8px 16px',
-              backgroundColor: '#52c41a',
-              color: 'white',
-              border: 'none',
-              borderRadius: '4px',
-              cursor: 'pointer',
+              padding: "8px 16px",
+              backgroundColor: "#52c41a",
+              color: "white",
+              border: "none",
+              borderRadius: "4px",
+              cursor: "pointer",
             }}
           >
-            {t('error_boundary.retry', 'Retry')}
+            {t("error_boundary.retry", "Retry")}
           </button>
         )}
       </div>

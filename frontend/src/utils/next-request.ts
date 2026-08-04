@@ -1,35 +1,37 @@
-import message from '@/components/ui/message';
-import { Authorization } from '@/constants/authorization';
-import i18n from '@/locales/config';
+import message from "@/components/ui/message";
+import { Authorization } from "@/constants/authorization";
+import i18n from "@/locales/config";
 import authorizationUtil, {
   getAuthorization,
   redirectToLogin,
-} from '@/utils/authorization-util';
-import notification from '@/utils/notification';
-import axios from 'axios';
-import { convertTheKeysOfTheObjectToSnake, isFormData } from './common-util';
-import { setCachedLlmList } from './llm-cache';
-import { addTenantParams } from './llm-util';
+} from "@/utils/authorization-util";
+import notification from "@/utils/notification";
+import axios from "axios";
+import { convertTheKeysOfTheObjectToSnake, isFormData } from "./common-util";
+import { setCachedLlmList } from "./llm-cache";
+import { addTenantParams } from "./llm-util";
+import { getRequestErrorMessage, isNetworkError } from "./request-error";
 
-const FAILED_TO_FETCH = 'Failed to fetch';
+const FAILED_TO_FETCH = "Failed to fetch";
 
 export const RetcodeMessage = {
-  200: i18n.t('message.200'),
-  201: i18n.t('message.201'),
-  202: i18n.t('message.202'),
-  204: i18n.t('message.204'),
-  400: i18n.t('message.400'),
-  401: i18n.t('message.401'),
-  403: i18n.t('message.403'),
-  404: i18n.t('message.404'),
-  406: i18n.t('message.406'),
-  410: i18n.t('message.410'),
-  413: i18n.t('message.413'),
-  422: i18n.t('message.422'),
-  500: i18n.t('message.500'),
-  502: i18n.t('message.502'),
-  503: i18n.t('message.503'),
-  504: i18n.t('message.504'),
+  200: i18n.t("message.200"),
+  201: i18n.t("message.201"),
+  202: i18n.t("message.202"),
+  204: i18n.t("message.204"),
+  400: i18n.t("message.400"),
+  401: i18n.t("message.401"),
+  403: i18n.t("message.403"),
+  404: i18n.t("message.404"),
+  406: i18n.t("message.406"),
+  410: i18n.t("message.410"),
+  413: i18n.t("message.413"),
+  422: i18n.t("message.422"),
+  429: "请求过于频繁，请稍后重试。",
+  500: i18n.t("message.500"),
+  502: i18n.t("message.502"),
+  503: i18n.t("message.503"),
+  504: i18n.t("message.504"),
 };
 export type ResultCode =
   | 200
@@ -44,6 +46,7 @@ export type ResultCode =
   | 410
   | 413
   | 422
+  | 429
   | 500
   | 502
   | 503
@@ -54,18 +57,20 @@ const errorHandler = (error: {
   message: string;
 }): Response => {
   const { response } = error;
-  if (error.message === FAILED_TO_FETCH) {
+  if (error.message === FAILED_TO_FETCH || isNetworkError(error)) {
     notification.error({
-      description: i18n.t('message.networkAnomalyDescription'),
-      message: i18n.t('message.networkAnomaly'),
+      description: i18n.t("message.networkAnomalyDescription"),
+      message: i18n.t("message.networkAnomaly"),
     });
   } else {
     if (response && response.status) {
-      const errorText =
-        RetcodeMessage[response.status as ResultCode] || response.statusText;
+      const errorText = getRequestErrorMessage(
+        response.status,
+        response.statusText,
+      );
       const { status, url } = response;
       notification.error({
-        message: `${i18n.t('message.requestError')} ${status}: ${url}`,
+        message: `${i18n.t("message.requestError")} ${status}: ${url}`,
         description: errorText,
       });
     }
@@ -108,19 +113,19 @@ request.interceptors.request.use(
 
 request.interceptors.response.use(
   async (response) => {
-    if (response?.status === 413 || response?.status === 504) {
+    if ([413, 422, 429, 504].includes(response?.status || 0)) {
       message.error(RetcodeMessage[response?.status as ResultCode]);
     }
 
-    if (response.config.responseType === 'blob') {
+    if (response.config.responseType === "blob") {
       return response;
     }
     const data = response?.data;
 
     // Update LLM list cache when fetching my_llm or llm_list
     if (data?.code === 0 && data?.data) {
-      const url = response?.config?.url || '';
-      if (url.includes('/v1/llm/my_llms') || url.includes('/v1/llm/list')) {
+      const url = response?.config?.url || "";
+      if (url.includes("/v1/llm/my_llms") || url.includes("/v1/llm/list")) {
         setCachedLlmList(data.data);
       }
     }
@@ -142,7 +147,7 @@ request.interceptors.response.use(
       }
     } else if (data?.code !== 0 && !skipErrorNotification) {
       notification.error({
-        message: `${i18n.t('message.hint')} : ${data?.code}`,
+        message: `${i18n.t("message.hint")} : ${data?.code}`,
         description: data?.message,
         duration: 3,
       });
