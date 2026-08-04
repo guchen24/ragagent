@@ -8,7 +8,7 @@ import { useTranslation } from 'react-i18next';
 
 import Spotlight from '@/components/spotlight';
 import { SearchInput } from '@/components/ui/input';
-import { UserPlus } from 'lucide-react';
+import { ScrollText, ShieldCheck, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { ProfileSettingWrapperCard } from '../components/user-setting-header';
 import AddingUserModal from './add-user-modal';
@@ -47,6 +47,31 @@ const UserSettingTeam = () => {
       <Spotlight />
 
       <div className="h-full overflow-x-hidden overflow-y-auto">
+        <section className="grid gap-4 p-4 md:grid-cols-2">
+          <Card className="border border-border-button bg-[#F7F8FA] shadow-none">
+            <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-2">
+              <span className="flex size-9 items-center justify-center rounded-lg bg-accent-primary/10 text-accent-primary">
+                <ShieldCheck className="size-4" />
+              </span>
+              <CardTitle className="text-base font-medium">细粒度权限</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm leading-6 text-text-secondary">
+              当前保留原有团队成员权限模型。后续扩展将按角色、知识库、文档三级授权，并在访问前统一校验。
+            </CardContent>
+          </Card>
+          <Card className="border border-border-button bg-[#F7F8FA] shadow-none">
+            <CardHeader className="flex flex-row items-center gap-3 space-y-0 pb-2">
+              <span className="flex size-9 items-center justify-center rounded-lg bg-[#F7E9C8] text-[#9A6A13]">
+                <ScrollText className="size-4" />
+              </span>
+              <CardTitle className="text-base font-medium">审计日志</CardTitle>
+            </CardHeader>
+            <CardContent className="text-sm leading-6 text-text-secondary">
+              审计视图入口已预留。后续记录登录、邀请、知识库访问、文档编辑和同步操作，支持按成员与对象筛选。
+            </CardContent>
+          </Card>
+        </section>
+
         <Card className="bg-transparent border-none">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 p-4">
             {/* <User className="mr-2 h-5 w-5 text-[#0F8F82]" /> */}

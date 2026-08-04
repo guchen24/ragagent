@@ -1,11 +1,31 @@
 import { UploadFormSchemaType } from '@/components/file-upload-dialog';
+import {
+  UploadQueueItem,
+  UploadQueueStatus,
+} from '@/components/dongzhiyun/upload-queue-panel';
 import { useSetModalState } from '@/hooks/common-hooks';
 import {
   useRunDocument,
   useUploadDocument,
 } from '@/hooks/use-document-request';
-import { getUnSupportedFilesCount } from '@/utils/document-util';
-import { useCallback } from 'react';
+import { useCallback, useMemo, useState } from 'react';
+
+type UploadQueueRecord = UploadQueueItem & {
+  file: File;
+  parseOnCreation?: boolean;
+  parserConfig?: Record<string, any>;
+};
+
+const queueId = (file: File) => `${file.name}-${file.size}-${file.lastModified}`;
+
+const toQueueItem = (file: File): UploadQueueRecord => ({
+  id: queueId(file),
+  name: file.name,
+  size: file.size,
+  status: 'queued',
+  progress: 0,
+  file,
+});
 
 export const useHandleUploadDocument = () => {
   const {
@@ -15,6 +35,51 @@ export const useHandleUploadDocument = () => {
   } = useSetModalState();
   const { uploadDocument, loading } = useUploadDocument();
   const { runDocumentByIds } = useRunDocument();
+  const [queue, setQueue] = useState<UploadQueueRecord[]>([]);
+
+  const updateQueueItem = useCallback(
+    (id: string, patch: Partial<UploadQueueRecord>) => {
+      setQueue((items) =>
+        items.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+      );
+    },
+    [],
+  );
+
+  const uploadOne = useCallback(
+    async (
+      file: File,
+      parserConfig: Record<string, any> | undefined,
+      parseOnCreation: boolean | undefined,
+    ) => {
+      const id = queueId(file);
+      const setStatus = (
+        status: UploadQueueStatus,
+        progress: number,
+        error?: string,
+      ) => updateQueueItem(id, { status, progress, error });
+
+      setStatus('uploading', 30);
+      const ret = await uploadDocument([file], parserConfig);
+      const isSuccess = ret?.code === 0;
+      const isPartialSuccess = ret?.code === 500 && ret?.data?.length > 0;
+
+      if (!isSuccess && !isPartialSuccess) {
+        setStatus('failed', 100, ret?.message || '上传失败');
+        return ret?.code ?? 500;
+      }
+
+      const documentIds = ret.data?.map((x: any) => x.id).filter(Boolean) ?? [];
+      if (parseOnCreation && documentIds.length > 0) {
+        setStatus('parsing', 70);
+        await runDocumentByIds({ documentIds, run: 1 });
+      }
+
+      setStatus('done', 100);
+      return 0;
+    },
+    [runDocumentByIds, updateQueueItem, uploadDocument],
+  );
 
   const onDocumentUploadOk = useCallback(
     async ({
@@ -37,49 +102,56 @@ export const useHandleUploadDocument = () => {
           };
         }
 
-        const ret = await uploadDocument(fileList as File[], parserConfig);
+        const files = fileList as File[];
+        setQueue(
+          files.map((file) => ({
+            ...toQueueItem(file),
+            parseOnCreation,
+            parserConfig,
+          })),
+        );
 
-        // Check for success (code === 0) or partial success (code === 500 with some files)
-        const isSuccess = ret?.code === 0;
-        const isPartialSuccess = ret?.code === 500 && ret?.message;
-
-        if (!isSuccess && !isPartialSuccess) {
-          return;
-        }
-
-        // Trigger parsing for both full and partial success when parseOnCreation is enabled
-        if (
-          (isSuccess || isPartialSuccess) &&
-          parseOnCreation &&
-          ret.data?.length > 0
-        ) {
-          runDocumentByIds({
-            documentIds: ret.data.map((x: any) => x.id),
-            run: 1,
-          });
-        }
-
-        if (isSuccess) {
-          hideDocumentUploadModal();
+        const results = await Promise.all(
+          files.map((file) => uploadOne(file, parserConfig, parseOnCreation)),
+        );
+        const failed = results.some((code) => code !== 0);
+        if (!failed) {
           return 0;
         }
 
-        // For partial success (code 500), check if any files were uploaded
-        const count = getUnSupportedFilesCount(ret?.message);
-        if (count !== fileList.length) {
-          hideDocumentUploadModal();
-          return 0;
-        }
-
-        return ret?.code;
+        return 500;
       }
     },
-    [uploadDocument, runDocumentByIds, hideDocumentUploadModal],
+    [uploadOne],
+  );
+
+  const retryUpload = useCallback(
+    async (id: string) => {
+      const item = queue.find((x) => x.id === id);
+      if (!item) return;
+      await uploadOne(item.file, item.parserConfig, item.parseOnCreation);
+    },
+    [queue, uploadOne],
+  );
+
+  const uploadQueue = useMemo<UploadQueueItem[]>(
+    () =>
+      queue.map((item) => ({
+        id: item.id,
+        name: item.name,
+        size: item.size,
+        status: item.status,
+        progress: item.progress,
+        error: item.error,
+      })),
+    [queue],
   );
 
   return {
     documentUploadLoading: loading,
     onDocumentUploadOk,
+    retryUpload,
+    uploadQueue,
     documentUploadVisible,
     hideDocumentUploadModal,
     showDocumentUploadModal,

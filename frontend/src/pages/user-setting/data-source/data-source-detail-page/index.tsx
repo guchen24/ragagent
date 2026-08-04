@@ -4,6 +4,10 @@ import {
   FormFieldConfig,
   FormFieldType,
 } from '@/components/dynamic-form';
+import {
+  SyncScheduleForm,
+  SyncScheduleValue,
+} from '@/components/dongzhiyun/sync-schedule-form';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -45,6 +49,13 @@ const SourceDetailPage = () => {
   }, [detail, dataSourceInfo]);
 
   const [isDirty, setIsDirty] = useState(false);
+  const [syncSchedule, setSyncSchedule] = useState<SyncScheduleValue>({
+    enabled: false,
+    cron: '',
+    incremental: true,
+    refreshFreq: 60,
+    pruneFreq: 60,
+  });
 
   const customFields = useMemo(() => {
     return [
@@ -198,6 +209,13 @@ const SourceDetailPage = () => {
 
   useEffect(() => {
     setIsDirty(false);
+    setSyncSchedule({
+      enabled: Boolean(detail?.config?.sync_schedule?.enabled),
+      cron: detail?.config?.sync_schedule?.cron || '',
+      incremental: detail?.config?.sync_schedule?.incremental ?? true,
+      refreshFreq: Number(detail?.refresh_freq) || 60,
+      pruneFreq: Number(detail?.prune_freq) || 60,
+    });
   }, [detail]);
 
   useEffect(() => {
@@ -227,10 +245,32 @@ const SourceDetailPage = () => {
             <DynamicForm.Root
               ref={formRef}
               fields={fields}
-              onSubmit={(data) => handleAddOk(data)}
+              onSubmit={(data) =>
+                handleAddOk({
+                  ...data,
+                  refresh_freq: syncSchedule.refreshFreq,
+                  prune_freq: syncSchedule.pruneFreq,
+                  config: {
+                    ...(data.config || {}),
+                    sync_schedule: {
+                      enabled: syncSchedule.enabled,
+                      cron: syncSchedule.cron,
+                      incremental: syncSchedule.incremental,
+                    },
+                  },
+                })
+              }
               defaultValues={defaultValues}
             />
           </div>
+          <SyncScheduleForm
+            value={syncSchedule}
+            onChange={(next) => {
+              setSyncSchedule(next);
+              setIsDirty(true);
+            }}
+            lastResult={detail?.update_date}
+          />
           <div className="max-w-[1200px] flex justify-end gap-2">
             {(detail?.source === DataSourceKey.REST_API ||
               detail?.source === DataSourceKey.BIGQUERY) && (

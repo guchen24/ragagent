@@ -21,6 +21,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import {
+  UploadQueueItem,
+  UploadQueuePanel,
+} from '../dongzhiyun/upload-queue-panel';
 import { FileUploader } from '../file-uploader';
 import { RAGFlowFormItem } from '../ragflow-form';
 import { Form } from '../ui/form';
@@ -260,13 +264,18 @@ function UploadForm({
 }
 
 type FileUploadDialogProps = IModalProps<UploadFormSchemaType> &
-  Pick<UploadFormProps, 'showParseOnCreation' | 'isTableParser'>;
+  Pick<UploadFormProps, 'showParseOnCreation' | 'isTableParser'> & {
+    uploadQueue?: UploadQueueItem[];
+    onRetryUpload?: (id: string) => void;
+  };
 export function FileUploadDialog({
   hideModal,
   onOk,
   loading,
   showParseOnCreation = false,
   isTableParser = false,
+  uploadQueue = [],
+  onRetryUpload,
 }: FileUploadDialogProps) {
   const { t } = useTranslation();
 
@@ -284,6 +293,7 @@ export function FileUploadDialog({
           showParseOnCreation={showParseOnCreation}
           isTableParser={isTableParser}
         />
+        <UploadQueuePanel items={uploadQueue} onRetry={onRetryUpload} />
         <DialogFooter>
           <ButtonLoading type="submit" loading={loading} form={UploadFormId}>
             {t('common.save')}

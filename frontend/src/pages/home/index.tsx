@@ -11,6 +11,7 @@ import { useFetchNextKnowledgeListByPage } from '@/hooks/use-knowledge-request';
 import { PageContainer } from '@/layouts/components/page-container';
 import { Routes } from '@/routes';
 import {
+  AlertTriangle,
   Bot,
   Database,
   FileText,
@@ -18,6 +19,7 @@ import {
   Plus,
   Search,
   Settings2,
+  Tags,
   UploadCloud,
 } from 'lucide-react';
 import { Link } from 'react-router';
@@ -59,6 +61,11 @@ const Home = () => {
     (sum, item) => sum + (Number(item.document_count) || 0),
     0,
   );
+  const chunkTotal = kbs.reduce(
+    (sum, item) => sum + (Number(item.chunk_count) || 0),
+    0,
+  );
+  const disabledDatasetTotal = kbs.filter((item) => item.status !== '1').length;
   const chatTotal = chatData?.total ?? 0;
   const searchTotal = searchData?.data?.total ?? 0;
   const agentTotal = agentPagination?.total ?? agentData.length;
@@ -67,7 +74,7 @@ const Home = () => {
     <PageContainer>
       <WorkspacePageHeader
         title="首页"
-        description="集中查看知识库、会话、检索与智能体状态，快速进入常用工作。"
+        description="集中查看知识库、文档、会话、检索与智能体状态。没有现成接口的数据会显示空态，不填充模拟指标。"
         actions={
           <>
             <Button asLink to={Routes.Files} variant="outline" className="h-9">
@@ -112,6 +119,100 @@ const Home = () => {
           icon={Search}
           tone="neutral"
         />
+      </div>
+
+      <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.9fr)]">
+        <WorkspaceCard>
+          <div className="mb-4 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold text-text-primary">
+                知识库健康度
+              </h2>
+              <p className="mt-1 text-sm text-text-secondary">
+                先使用现有数据做基础治理视图，后续可接入覆盖率、过期文档和低命中聚类。
+              </p>
+            </div>
+            <StatusBadge status={disabledDatasetTotal ? 'warning' : 'success'}>
+              {disabledDatasetTotal ? '需要检查' : '运行正常'}
+            </StatusBadge>
+          </div>
+          <div className="grid gap-3 md:grid-cols-3">
+            <MetricCard
+              title="切片总量"
+              value={chunkTotal || '暂无数据'}
+              icon={Tags}
+              tone="teal"
+              loading={kbLoading}
+            />
+            <MetricCard
+              title="待检查知识库"
+              value={disabledDatasetTotal}
+              icon={AlertTriangle}
+              tone={disabledDatasetTotal ? 'gold' : 'neutral'}
+              loading={kbLoading}
+            />
+            <MetricCard
+              title="最近更新"
+              value={formatDate(kbs[0]?.update_date || kbs[0]?.update_time)}
+              icon={FileText}
+              tone="neutral"
+              loading={kbLoading}
+            />
+          </div>
+        </WorkspaceCard>
+
+        <WorkspaceCard>
+          <h2 className="text-base font-semibold text-text-primary">快捷操作</h2>
+          <div className="mt-4 grid gap-3">
+            {[
+              {
+                to: Routes.Files,
+                icon: UploadCloud,
+                label: '上传文件',
+                desc: '进入文件管理并导入资料',
+              },
+              {
+                to: `${Routes.Chats}?isCreate=true`,
+                icon: MessageSquareText,
+                label: '新建聊天',
+                desc: '基于知识库发起问答',
+              },
+              {
+                to: Routes.Searches,
+                icon: Search,
+                label: '全局检索',
+                desc: '跨知识库查找片段',
+              },
+              {
+                to: `${Routes.UserSetting}${Routes.Model}`,
+                icon: Settings2,
+                label: '配置模型',
+                desc: '维护 LLM、Embedding 与 Rerank',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.to}
+                  to={item.to}
+                  className="flex items-center gap-3 rounded-lg border border-border-button bg-[#F7F8FA] p-3 transition-colors hover:border-accent-primary hover:bg-[#EAF5F2]"
+                >
+                  <span className="flex size-10 items-center justify-center rounded-lg bg-bg-component text-accent-primary">
+                    <Icon className="size-5" />
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium text-text-primary">
+                      {item.label}
+                    </span>
+                    <span className="block truncate text-xs text-text-secondary">
+                      {item.desc}
+                    </span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        </WorkspaceCard>
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1.5fr)_minmax(320px,0.9fr)]">
@@ -164,73 +265,10 @@ const Home = () => {
               ))}
             </div>
           ) : (
-            <EmptyLine>还没有知识库。上传文件或新建知识库后，这里会显示真实数据。</EmptyLine>
+            <EmptyLine>
+              还没有知识库。上传文件或新建知识库后，这里会显示真实数据。
+            </EmptyLine>
           )}
-        </WorkspaceCard>
-
-        <WorkspaceCard>
-          <h2 className="text-base font-semibold text-text-primary">快捷操作</h2>
-          <div className="mt-4 grid gap-3">
-            {[
-              { to: Routes.Files, icon: UploadCloud, label: '上传文件', desc: '进入文件管理并导入资料' },
-              { to: `${Routes.Chats}?isCreate=true`, icon: MessageSquareText, label: '新建聊天', desc: '基于知识库发起问答' },
-              { to: Routes.Searches, icon: Search, label: '全局检索', desc: '跨知识库查找片段' },
-              { to: `${Routes.UserSetting}${Routes.Model}`, icon: Settings2, label: '配置模型', desc: '维护 LLM、Embedding 与 Rerank' },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.to}
-                  to={item.to}
-                  className="flex items-center gap-3 rounded-lg border border-border-button bg-[#F7F8FA] p-3 transition-colors hover:border-accent-primary hover:bg-[#EAF5F2]"
-                >
-                  <span className="flex size-10 items-center justify-center rounded-lg bg-bg-component text-accent-primary">
-                    <Icon className="size-5" />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-text-primary">{item.label}</span>
-                    <span className="block truncate text-xs text-text-secondary">{item.desc}</span>
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </WorkspaceCard>
-      </div>
-
-      <div className="mt-5 grid gap-5 xl:grid-cols-3">
-        <WorkspaceCard className="xl:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-text-primary">最近问答与检索</h2>
-            <div className="flex gap-2 text-xs text-text-secondary">
-              <span>聊天 {chatLoading ? '-' : chatTotal}</span>
-              <span>检索 {searchLoading ? '-' : searchTotal}</span>
-            </div>
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <div className="rounded-lg border border-border-button bg-[#F7F8FA] p-4">
-              <h3 className="text-sm font-medium text-text-primary">会话</h3>
-              <div className="mt-3 space-y-3">
-                {chatData?.chats?.slice(0, 4).map((chat) => (
-                  <Link key={chat.id} to={`${Routes.Chat}/${chat.id}`} className="block truncate text-sm text-text-secondary hover:text-accent-primary">
-                    {chat.name}
-                  </Link>
-                ))}
-                {!chatLoading && !chatData?.chats?.length && <p className="text-sm text-text-secondary">暂无会话</p>}
-              </div>
-            </div>
-            <div className="rounded-lg border border-border-button bg-[#F7F8FA] p-4">
-              <h3 className="text-sm font-medium text-text-primary">检索应用</h3>
-              <div className="mt-3 space-y-3">
-                {searchData?.data?.search_apps?.slice(0, 4).map((searchApp) => (
-                  <Link key={searchApp.id} to={`${Routes.Search}/${searchApp.id}`} className="block truncate text-sm text-text-secondary hover:text-accent-primary">
-                    {searchApp.name}
-                  </Link>
-                ))}
-                {!searchLoading && !searchData?.data?.search_apps?.length && <p className="text-sm text-text-secondary">暂无检索应用</p>}
-              </div>
-            </div>
-          </div>
         </WorkspaceCard>
 
         <WorkspaceCard>
@@ -254,6 +292,54 @@ const Home = () => {
               </Link>
             ))}
             {!agentLoading && !agentData.length && <EmptyLine>暂无智能体</EmptyLine>}
+          </div>
+        </WorkspaceCard>
+      </div>
+
+      <div className="mt-5 grid gap-5 md:grid-cols-2">
+        <WorkspaceCard>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-text-primary">最近会话</h2>
+            <span className="text-xs text-text-secondary">
+              {chatLoading ? '-' : chatTotal}
+            </span>
+          </div>
+          <div className="space-y-3">
+            {chatData?.chats?.slice(0, 5).map((chat) => (
+              <Link
+                key={chat.id}
+                to={`${Routes.Chat}/${chat.id}`}
+                className="block truncate text-sm text-text-secondary hover:text-accent-primary"
+              >
+                {chat.name}
+              </Link>
+            ))}
+            {!chatLoading && !chatData?.chats?.length && (
+              <EmptyLine>暂无会话</EmptyLine>
+            )}
+          </div>
+        </WorkspaceCard>
+
+        <WorkspaceCard>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-text-primary">搜索应用</h2>
+            <span className="text-xs text-text-secondary">
+              {searchLoading ? '-' : searchTotal}
+            </span>
+          </div>
+          <div className="space-y-3">
+            {searchData?.data?.search_apps?.slice(0, 5).map((searchApp) => (
+              <Link
+                key={searchApp.id}
+                to={`${Routes.Search}/${searchApp.id}`}
+                className="block truncate text-sm text-text-secondary hover:text-accent-primary"
+              >
+                {searchApp.name}
+              </Link>
+            ))}
+            {!searchLoading && !searchData?.data?.search_apps?.length && (
+              <EmptyLine>暂无搜索应用</EmptyLine>
+            )}
           </div>
         </WorkspaceCard>
       </div>

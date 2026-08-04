@@ -1,3 +1,4 @@
+import { CommandPalette } from '@/components/dongzhiyun/command-palette';
 import { RAGFlowAvatar } from '@/components/ragflow-avatar';
 import { Button } from '@/components/ui/button';
 import {
@@ -120,7 +121,9 @@ export const workspaceNavItems: WorkspaceNavItem[] = [
 
 const isPathActive = (pathname: string, item: WorkspaceNavItem) =>
   item.match.some((path) =>
-    path === Routes.Root ? pathname === Routes.Root : pathname === path || pathname.startsWith(`${path}/`),
+    path === Routes.Root
+      ? pathname === Routes.Root
+      : pathname === path || pathname.startsWith(`${path}/`),
   );
 
 function BrandMark({ compact = false }: { compact?: boolean }) {
@@ -182,6 +185,7 @@ function WorkspaceNav({
 
 export function DongzhiyunShell({ children }: React.PropsWithChildren) {
   const [open, setOpen] = useState(false);
+  const [commandOpen, setCommandOpen] = useState(false);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const changeLanguage = useChangeLanguage();
@@ -203,7 +207,9 @@ export function DongzhiyunShell({ children }: React.PropsWithChildren) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const q = String(form.get('q') || '').trim();
-    navigate(q ? `${Routes.Searches}?keywords=${encodeURIComponent(q)}` : Routes.Searches);
+    navigate(
+      q ? `${Routes.Searches}?keywords=${encodeURIComponent(q)}` : Routes.Searches,
+    );
   };
 
   return (
@@ -241,7 +247,12 @@ export function DongzhiyunShell({ children }: React.PropsWithChildren) {
         <header className="flex min-w-0 items-center gap-3 border-b border-border-button bg-bg-component px-4 lg:px-6">
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon-lg" className="lg:hidden" aria-label="打开导航">
+              <Button
+                variant="ghost"
+                size="icon-lg"
+                className="lg:hidden"
+                aria-label="打开导航"
+              >
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
@@ -271,7 +282,7 @@ export function DongzhiyunShell({ children }: React.PropsWithChildren) {
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-text-secondary" />
               <Input
                 name="q"
-                placeholder="搜索知识库、文件、会话"
+                placeholder="搜索知识库、文件、会话，或按 Ctrl+K"
                 className="h-10 rounded-lg border-border-button bg-[#F7F8FA] pl-9"
               />
             </div>
@@ -312,6 +323,11 @@ export function DongzhiyunShell({ children }: React.PropsWithChildren) {
 
         <main className="min-h-0 overflow-hidden">{children}</main>
       </section>
+      <CommandPalette
+        open={commandOpen}
+        onOpenChange={setCommandOpen}
+        navItems={workspaceNavItems}
+      />
     </div>
   );
 }

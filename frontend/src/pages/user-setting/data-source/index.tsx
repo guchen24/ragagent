@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 
 import { Button } from '@/components/ui/button';
-import { Plus } from 'lucide-react';
+import { Cloud, Globe2, Plus, Workflow } from 'lucide-react';
 import { ProfileSettingWrapperCard } from '../components/user-setting-header';
 import AddDataSourceModal from './add-datasource-modal';
 import { AddedSourceCard } from './component/added-source-card';
@@ -128,6 +128,52 @@ const DataSource = () => {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="mt-8 rounded-lg border border-border-button bg-[#F7F8FA] p-4">
+          <header>
+            <h2 className="text-lg font-medium text-text-primary">
+              第三方文档源连接器
+            </h2>
+            <p className="mt-1 text-sm text-text-secondary">
+              连接器框架复用现有数据源能力，统一配置认证、拉取、规范化和同步日志。
+            </p>
+          </header>
+          <div className="mt-4 grid gap-3 md:grid-cols-3">
+            {[
+              {
+                icon: Cloud,
+                title: '对象存储优先',
+                desc: 'S3、R2、Azure Blob、Google Cloud Storage 等适合批量文档汇聚。',
+              },
+              {
+                icon: Globe2,
+                title: '网页与订阅',
+                desc: 'REST API、RSS、WebDAV 可作为轻量网页和接口内容入口。',
+              },
+              {
+                icon: Workflow,
+                title: '协作 SaaS',
+                desc: 'Notion、Confluence、Google Drive、SharePoint 等按现有模板扩展。',
+              },
+            ].map((item) => {
+              const Icon = item.icon;
+              return (
+                <article
+                  key={item.title}
+                  className="rounded-lg border border-border-button bg-bg-component p-4"
+                >
+                  <Icon className="size-5 text-accent-primary" />
+                  <h3 className="mt-3 text-sm font-medium text-text-primary">
+                    {item.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-text-secondary">
+                    {item.desc}
+                  </p>
+                </article>
+              );
+            })}
+          </div>
         </section>
       </div>
 

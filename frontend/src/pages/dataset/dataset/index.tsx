@@ -19,7 +19,7 @@ import {
   useSelectedIds,
 } from '@/hooks/logic-hooks/use-row-selection';
 import { useFetchDocumentList } from '@/hooks/use-document-request';
-import { LucidePlus } from 'lucide-react';
+import { LucidePlus, Tags } from 'lucide-react';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MetadataType } from '../components/metedata/constant';
@@ -41,6 +41,8 @@ export default function Dataset() {
     showDocumentUploadModal,
     onDocumentUploadOk,
     documentUploadLoading,
+    retryUpload,
+    uploadQueue,
   } = useHandleUploadDocument();
   const { knowledgeBase } = useKnowledgeBaseContext();
   const {
@@ -177,6 +179,40 @@ export default function Dataset() {
           </DropdownMenu>
         </ListFilterBar>
 
+        <section className="mt-4 rounded-lg border border-border-button bg-[#F7F8FA] p-4">
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-accent-primary/10 text-accent-primary">
+                <Tags className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <h2 className="text-sm font-medium text-text-primary">
+                  智能标签与分类
+                </h2>
+                <p className="mt-1 text-sm text-text-secondary">
+                  解析后的标签会作为元数据沉淀，可通过筛选器按标签、分类和空元数据快速治理文档。
+                </p>
+              </div>
+            </div>
+            <Button
+              variant="outline"
+              className="h-9 shrink-0"
+              onClick={() =>
+                showManageMetadataModal({
+                  type: MetadataType.Manage,
+                  isCanAdd: true,
+                  isEditField: false,
+                  isDeleteSingleValue: true,
+                  isAddValue: true,
+                  title: <div className="text-base font-normal">管理标签元数据</div>,
+                })
+              }
+            >
+              管理标签
+            </Button>
+          </div>
+        </section>
+
         {rowSelectionIsEmpty || (
           <BulkOperateBar
             className="!mt-2.5 !-mb-2.5"
@@ -204,6 +240,8 @@ export default function Dataset() {
             loading={documentUploadLoading}
             showParseOnCreation
             isTableParser={knowledgeBase?.chunk_method === 'table'}
+            uploadQueue={uploadQueue}
+            onRetryUpload={retryUpload}
           ></FileUploadDialog>
         )}
         {createVisible && (

@@ -1,4 +1,4 @@
-import Image, { AuthenticatedImg } from '@/components/image';
+import Image from '@/components/image';
 import SvgIcon from '@/components/svg-icon';
 import { MarkdownRemarkPlugins } from '@/constants/markdown-remark-plugins';
 import { IReferenceChunk, IReferenceObject } from '@/interfaces/database/chat';
@@ -29,6 +29,7 @@ import { citationMarkerReg } from '@/utils/citation-utils';
 import { getDirAttribute } from '@/utils/text-direction';
 
 import { useFetchDocumentThumbnailsByIds } from '@/hooks/use-document-request';
+import { SourceCard } from '@/components/dongzhiyun/source-card';
 import { useLoadingPause } from '@/hooks/use-loading-pause';
 import { cn } from '@/lib/utils';
 import classNames from 'classnames';
@@ -36,7 +37,6 @@ import { omit } from 'lodash';
 import pipe from 'lodash/fp/pipe';
 import reactStringReplace from 'react-string-replace';
 import { LoadingDots } from '../loading-dots';
-import { Button } from '../ui/button';
 import {
   HoverCard,
   HoverCardContent,
@@ -291,43 +291,23 @@ function MarkdownContent({
               </HoverCardContent>
             </HoverCard>
           )}
-          <div className={'space-y-2 max-w-[40vw] w-full'}>
-            <div
-              dangerouslySetInnerHTML={{
-                __html: DOMPurify.sanitize(chunkItem?.content ?? ''),
-              }}
-              className={classNames(styles.chunkContentText, 'w-full')}
-              dir="auto"
-            ></div>
-            {documentId && (
-              <div className="flex gap-1">
-                {fileThumbnail ? (
-                  <AuthenticatedImg
-                    src={fileThumbnail}
-                    alt=""
-                    className={styles.fileThumbnail}
-                  />
-                ) : (
-                  <SvgIcon
-                    name={`file-icon/${fileExtension}`}
-                    width={24}
-                  ></SvgIcon>
-                )}
-                <Button
-                  variant="link"
-                  onClick={handleDocumentButtonClick(
+          <SourceCard
+            chunk={chunkItem}
+            documentName={document?.doc_name}
+            documentUrl={documentUrl}
+            thumbnail={fileThumbnail}
+            fileIcon={<SvgIcon name={`file-icon/${fileExtension}`} width={24} />}
+            onOpen={
+              documentId
+                ? handleDocumentButtonClick(
                     documentId,
                     chunkItem,
                     fileExtension === 'pdf',
                     documentUrl,
-                  )}
-                  className="text-ellipsis text-wrap"
-                >
-                  {document?.doc_name}
-                </Button>
-              </div>
-            )}
-          </div>
+                  )
+                : undefined
+            }
+          />
         </div>
       );
     },
