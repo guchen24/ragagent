@@ -1,7 +1,7 @@
-server {
+﻿server {
     listen 80;
     server_name _;
-    root /ragflow/web/dist;
+    root /ragflow/frontend/dist;
 
     gzip on;
     gzip_min_length 1k;
