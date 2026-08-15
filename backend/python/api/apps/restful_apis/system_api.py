@@ -16,7 +16,9 @@
 
 import json
 import logging
+import os
 from datetime import datetime
+from pathlib import Path
 from timeit import default_timer as timer
 
 from quart import jsonify
@@ -60,6 +62,30 @@ def version():
               description: Version number.
     """
     return get_json_result(data=get_ragflow_version())
+
+
+def _api_reference_path() -> Path:
+    configured_path = os.environ.get("RAGFLOW_API_REFERENCE_PATH")
+    if configured_path:
+        return Path(configured_path)
+
+    container_path = Path("/ragflow/docs/references/http_api_reference.md")
+    if container_path.exists():
+        return container_path
+
+    return Path(__file__).resolve().parents[4] / "docs" / "docs" / "references" / "http_api_reference.md"
+
+
+@manager.route("/system/api-reference", methods=["GET"])  # noqa: F821
+@login_required
+def api_reference():
+    """Return the API reference bundled with the running backend version."""
+    try:
+        content = _api_reference_path().read_text(encoding="utf-8")
+        return get_json_result(data={"content": content, "version": get_ragflow_version()})
+    except (OSError, UnicodeError):
+        logging.exception("Unable to load the bundled API reference")
+        return get_data_error_result(message="API reference is unavailable.")
 
 
 @manager.route("/language", methods=["GET"])  # noqa: F821

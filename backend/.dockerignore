@@ -1,0 +1,13 @@
+tests
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+**/.ruff_cache
+docs/node_modules
+docs/build
+docs/.docusaurus
+tools/sdk
+tools/example
+tools/ragflow_deps
+*.log
+.env

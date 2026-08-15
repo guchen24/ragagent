@@ -1,0 +1,9 @@
+node_modules
+dist
+.vite-cache
+coverage
+storybook-static
+*.log
+.env
+.env.*
+!.env.example

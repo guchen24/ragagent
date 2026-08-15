@@ -1,47 +1,34 @@
 # 东之韵
 
-东之韵是面向本地部署的知识库问答、文档解析和智能体应用平台。本仓库采用 `backend`、`frontend`、`docker` 三目录组织，保留现有业务能力，并包含东之韵工作台 UI、MinerU 云端解析增强和 Docker 稳定部署配置。
+东之韵是面向本地部署的知识库问答、文档解析和智能体应用平台。应用层采用前后端分离部署：React/Vite 前端由独立 Nginx 容器提供，Quart/Python 后端在独立容器中运行 API、文档解析任务和数据同步。
 
-## 快速启动
+## 本地启动
 
 ```powershell
 cd docker\compose
-copy .env.example .env
-docker compose -f docker-compose-base.yml -f docker-compose.yml up -d
+Copy-Item .env.local.example .env
+docker compose -f docker-compose.local.yml -f docker-compose.yml up -d --build
 ```
 
-启动后访问：
+访问 `http://localhost/`，默认本地账号为 `admin@ragflow.io / admin`。
 
-```text
-http://localhost/
+本地模式启动 `frontend`、`backend`、MySQL、Redis、MinIO 和 Elasticsearch 六个容器。真实 `.env`、API Key、密码和运行数据不得提交到 Git。
+
+## 独立构建
+
+```powershell
+cd frontend
+docker build -t dongzhiyun-frontend:dev84 .
+
+cd ..\backend
+docker build -t dongzhiyun-backend:dev84 .
 ```
 
-默认本地账号：
+## 目录
 
-```text
-admin@ragflow.io / admin
-```
+- `frontend/`：前端源码、独立 Dockerfile 和 Nginx 代理模板。
+- `backend/`：Python/Go 后端源码、独立 Dockerfile、服务配置和进程管理。
+- `docker/compose/`：应用编排、本地基础设施编排及环境变量示例。
+- `backend/docs/docs/dongzhiyun/`：架构、定制和部署说明。
 
-## 目录结构
-
-- `frontend/`：React + Vite 前端。顶层保留 `src`、`public`、`config`、`index.html` 和包入口文件。
-- `backend/`：后端与协作资料。包含 `python`、`go`、`tests`、`tools`、`docs`、`config`。
-- `docker/`：容器部署入口。包含 `compose`、`images`、`nginx`、`scripts`、`config`。
-
-## 协作入口
-
-- 架构边界：[backend/docs/docs/dongzhiyun/architecture.md](backend/docs/docs/dongzhiyun/architecture.md)
-- 定制改动：[backend/docs/docs/dongzhiyun/customizations.md](backend/docs/docs/dongzhiyun/customizations.md)
-- 部署说明：[backend/docs/docs/dongzhiyun/deployment.md](backend/docs/docs/dongzhiyun/deployment.md)
-- 打包说明：[backend/docs/docs/dongzhiyun/package-notes.md](backend/docs/docs/dongzhiyun/package-notes.md)
-
-## 提交规则
-
-- 不提交真实 `docker/compose/.env`、API Key、JWT、数据库数据卷或运行日志。
-- 使用 `docker/compose/.env.example` 作为配置模板。
-- 修改前端品牌、文案或主题时，优先改用户可见文案和主题变量，不随意重命名内部类型、组件和协议字段。
-- 大改前先创建功能分支；移动文件使用 `git mv`，便于保留历史。
-
-## 开源合规
-
-本仓库包含基于 Apache License 2.0 开源项目的修改分发。必要的许可证、版权声明和修改说明保留在 `LICENSE`、`NOTICE` 以及相关源码文件中。
+详细部署方式见 [部署说明](backend/docs/docs/dongzhiyun/deployment.md)。

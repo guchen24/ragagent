@@ -60,7 +60,12 @@ def _unauthorized_message(error):
 
 
 app = Quart(__name__)
-app = cors(app, allow_origin="*")
+allowed_origins = [
+    origin.strip()
+    for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "http://localhost").split(",")
+    if origin.strip()
+]
+app = cors(app, allow_origin=allowed_origins)
 
 # openapi supported
 QuartSchema(app)

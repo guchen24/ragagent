@@ -1,35 +1,20 @@
 # 东之韵架构边界
 
-本仓库采用顶层三目录结构：`backend`、`frontend`、`docker`。整理目标是让协作者一眼看清边界，同时不破坏原有 Python import、Go module、前端构建和 Docker 部署链路。
+## 应用边界
 
-## 主要目录
+| 目录 | 职责 |
+| --- | --- |
+| `frontend/` | React/Vite 应用、前端 Dockerfile、Nginx 静态服务和 API 代理 |
+| `backend/` | Quart API、管理服务、RAG/解析、任务执行器、MCP和后端 Dockerfile |
+| `docker/compose/` | 前后端编排、本地基础设施和环境变量示例 |
 
-| 目录 | 职责 | 协作注意事项 |
-| --- | --- | --- |
-| `frontend/` | React + Vite 前端应用 | 用户界面、主题、路由、组件和前端 API 调用集中在这里 |
-| `backend/python/` | Python Web API、RAG、解析和智能体代码 | 容器内仍保持 `/ragflow/api`、`/ragflow/rag` 等兼容路径，降低运行风险 |
-| `backend/go/` | Go 服务、命令入口和 MCP 组件 | Go module 保持在该目录下，构建和测试应从这里执行 |
-| `backend/tests/` | Python 与 Go 测试入口 | 测试脚本已适配新路径 |
-| `backend/tools/` | SDK、构建脚本、辅助工具 | 不放运行数据和缓存 |
-| `backend/docs/` | 协作文档、上游文档归档、项目说明 | 东之韵说明放在 `backend/docs/docs/dongzhiyun/` |
-| `docker/compose/` | Docker Compose 启动入口 | 本地 `.env` 不进入 Git |
-| `docker/images/` | Dockerfile 和镜像构建入口 | 构建上下文仍使用仓库根目录 |
-| `docker/config/` | 服务模板、Infinity、OceanBase、Helm 配置 | 只放模板和部署配置，不放数据卷 |
-| `docker/nginx/` | Nginx 配置 | 静态资源目录为 `/ragflow/frontend/dist` |
-| `docker/scripts/` | 容器启动和初始化脚本 | 脚本在镜像内复制到兼容位置运行 |
+前端和后端使用各自目录作为 Docker build context，不在镜像构建阶段读取对方源码。浏览器只访问前端；Nginx 将 `/api`、`/v1` 转发到后端服务。
 
-## 当前运行链路
+## 数据链路
 
-1. 在 `docker/compose` 中启动 Compose，拉起 MySQL、Elasticsearch、MinIO、Redis、DeepDOC 和主应用容器。
-2. 主应用镜像从 `frontend/` 构建静态资源，并在容器内通过 Nginx 从 `/ragflow/frontend/dist` 提供前端页面。
-3. Python 代码源目录在仓库中位于 `backend/python/`，镜像内复制到原兼容路径，保持 `from api...`、`import rag`、`import deepdoc` 等 import 不变。
-4. Go 代码位于 `backend/go/`，需要从该目录执行 `go test` 或构建。
-5. 文档解析进入 `backend/python/deepdoc/` 和 `backend/python/rag/` 相关流程，MinerU 云端失败时回退 DeepDOC。
+1. 前端调用后端 API 上传文件。
+2. 后端将元数据写入 MySQL、文件写入 MinIO、任务写入 Redis。
+3. 后端任务执行器通过 MinerU/DeepDOC 解析、切片并生成向量。
+4. 文档块写入 Elasticsearch，问答时检索并交给模型生成带引用的结果。
 
-## 整理原则
-
-- 顶层只保留三个主目录和少量入口/合规文件。
-- 核心源码不压扁、不删能力；只把边界收拢到可维护的位置。
-- 前端配置集中到 `frontend/config/`，源码和静态资源分别保留在 `frontend/src/`、`frontend/public/`。
-- 后端 Python 和 Go 分开管理，避免两套构建体系互相干扰。
-- 修改 UI 从 `frontend/` 入手；修改解析优先查 `backend/python/deepdoc/`；修改检索和模型调用优先查 `backend/python/rag/`。
+前端无持久卷；后端仅持久化日志；业务数据卷归基础设施服务所有。

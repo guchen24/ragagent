@@ -1,0 +1,10 @@
+include:
+  - path: docker-compose-base.yml
+
+services:
+  backend:
+    environment:
+      ES_PORT: 9200
+      MYSQL_PORT: 3306
+      MINIO_PORT: 9000
+      REDIS_PORT: 6379

@@ -3,7 +3,6 @@ import storage from '@/utils/authorization-util';
 import dayjs from 'dayjs';
 import i18n from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
-import { upperFirst } from 'lodash';
 import { initReactI18next } from 'react-i18next';
 import translation_en from './en';
 
@@ -32,6 +31,9 @@ const languageImports: Record<string, () => Promise<{ default: any }>> = {
 
 const supportedLanguageCodes: Intl.UnicodeBCP47LocaleIdentifier[] =
   Object.keys(languageImports);
+
+const upperFirst = (value: string): string =>
+  value.length > 0 ? value.charAt(0).toUpperCase() + value.slice(1) : value;
 
 export const supportedLanguages = supportedLanguageCodes.map((code) => {
   const locale = new Intl.Locale(code);

@@ -312,6 +312,7 @@ export default {
 
   // system
   getSystemVersion: `${restAPIv1}/system/version`,
+  getSystemApiReference: `${restAPIv1}/system/api-reference`,
   getSystemTokenList: `${restAPIv1}/system/tokens`,
   createSystemToken: `${restAPIv1}/system/tokens`,
   removeSystemToken: `${restAPIv1}/system/tokens`,

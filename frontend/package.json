@@ -82,6 +82,7 @@
     "clsx": "^2.1.1",
     "cmdk": "^1.0.4",
     "d3-force": "^3.0.0",
+    "date-fns": "^4.1.0",
     "dayjs": "^1.11.10",
     "dompurify": "^3.3.2",
     "embla-carousel-react": "^8.6.0",
@@ -140,6 +141,8 @@
     "zustand": "^4.5.2"
   },
   "devDependencies": {
+    "@react-dev-inspector/babel-plugin": "^2.0.1",
+    "@react-dev-inspector/vite-plugin": "^2.0.1",
     "@hookform/devtools": "^4.4.0",
     "@react-router/dev": "^7.10.1",
     "@redux-devtools/extension": "^3.3.0",

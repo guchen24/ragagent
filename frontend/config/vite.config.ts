@@ -244,7 +244,11 @@ export default defineConfig(({ mode }) => {
             //   return 'components';
             // }
 
-            if (id.includes('src/locales/') && id.endsWith('.ts')) {
+            if (
+              id.includes('src/locales/') &&
+              id.endsWith('.ts') &&
+              !id.endsWith('src/locales/config.ts')
+            ) {
               const match = id.match(/src\/locales\/([^/]+)\.ts$/);
               if (match) {
                 return `locale-${match[1]}`;

@@ -1,8 +1,0 @@
-FROM infiniflow/ragflow:v0.26.4
-
-COPY backend/python/common/constants.py /ragflow/common/constants.py
-COPY backend/python/rag/app/naive.py /ragflow/rag/app/naive.py
-COPY backend/python/rag/utils/es_conn.py /ragflow/rag/utils/es_conn.py
-COPY backend/python/rag/llm/ocr_model.py /ragflow/rag/llm/ocr_model.py
-COPY backend/python/deepdoc/parser/mineru_parser.py /ragflow/deepdoc/parser/mineru_parser.py
-COPY backend/python/deepdoc/parser/mistral_parser.py /ragflow/deepdoc/parser/mistral_parser.py

@@ -10,7 +10,7 @@ services:
     tmpfs:
       - /tmp:mode=1777,size=512m
     ports:
-      - ${ES_PORT}:9200
+      - ${EXPOSE_ES_PORT:-1200}:9200
     env_file: .env
     environment:
       - node.name=es01

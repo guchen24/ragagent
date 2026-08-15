@@ -1951,6 +1951,8 @@ NER：使用 spaCy NER 和基于规则的关键词提取来抽取实体和关系
       },
       showToc: '显示目录',
       hideToc: '隐藏目录',
+      apiReferenceUnavailable: 'API 文档暂时不可用。',
+      retry: '重试',
       listModels: '模型列表',
       allModels: '所有模型',
       listModelsSearchPlaceholder: '搜索模型…',

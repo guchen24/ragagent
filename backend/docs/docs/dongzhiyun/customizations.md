@@ -16,7 +16,7 @@
 - 相关重点文件：
   - `backend/python/deepdoc/parser/mineru_parser.py`
   - `backend/python/rag/llm/ocr_model.py`
-  - `docker/images/Dockerfile.mineru-stable`
+  - `backend/Dockerfile`
   - `backend/python/conf/models/mineru.json`
   - `backend/python/conf/models/mineru_local.json`
 
