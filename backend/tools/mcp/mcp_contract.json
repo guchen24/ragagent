@@ -1,0 +1,591 @@
+{
+  "schema_version": "1.0.0",
+  "created": "2026-08-10",
+  "description": "东之韵 MCP 服务的完整参数、请求和返回结构契约。JSON 字段中的 description 用于提供中文说明。",
+  "server": {
+    "name": "dongzhiyun",
+    "transport": "stdio",
+    "base_url": "http://localhost:9380",
+    "source_file": "backend/tools/mcp/dongzhiyun_server.py",
+    "authentication": {
+      "environment_variable": "RAGFLOW_API_KEY",
+      "required_by": [
+        "dongzhiyun_list_knowledge_bases",
+        "dongzhiyun_retrieve"
+      ],
+      "description": "API Key 只从运行 Codex 的环境变量读取，不写入本 JSON 文件。"
+    }
+  },
+  "parameter_locations": {
+    "question": {
+      "type": "string",
+      "required": true,
+      "default": null,
+      "maximum_length": 8192,
+      "function_signature": "backend/tools/mcp/dongzhiyun_server.py:377",
+      "description": "必填的自然语言检索问题，不能为空，最长 8192 个字符。"
+    },
+    "top_k": {
+      "type": "integer",
+      "required": false,
+      "default": 10,
+      "minimum": 1,
+      "maximum": 100,
+      "function_signature": "backend/tools/mcp/dongzhiyun_server.py:381",
+      "payload_assignment": "backend/tools/mcp/dongzhiyun_server.py:421",
+      "description": "最多返回的相关切片数量。top_k=10 表示最多请求 10 条切片；该参数同时用于下游检索请求。"
+    }
+  },
+  "tools": [
+    {
+      "name": "dongzhiyun_system_ping",
+      "method": "tools/call",
+      "description": "检查东之韵 API 是否可访问，不要求 API Key。",
+      "input_parameters": {},
+      "request_example": {
+        "jsonrpc": "2.0",
+        "id": "example-ping-001",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_system_ping",
+          "arguments": {}
+        }
+      },
+      "return_structure": "PingResponse"
+    },
+    {
+      "name": "dongzhiyun_list_knowledge_bases",
+      "method": "tools/call",
+      "description": "列出当前 API Key 可访问的知识库。",
+      "input_parameters": {
+        "page": {
+          "type": "integer",
+          "required": false,
+          "default": 1,
+          "minimum": 1,
+          "maximum": 1000000,
+          "description": "知识库列表页码，从 1 开始。"
+        },
+        "page_size": {
+          "type": "integer",
+          "required": false,
+          "default": 30,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "每页返回的知识库数量。"
+        },
+        "keyword": {
+          "type": "string",
+          "required": false,
+          "default": "",
+          "maximum_length": 256,
+          "description": "按知识库名称筛选；空字符串表示不筛选。"
+        }
+      },
+      "request_example": {
+        "jsonrpc": "2.0",
+        "id": "example-list-001",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_list_knowledge_bases",
+          "arguments": {
+            "page": 1,
+            "page_size": 20,
+            "keyword": ""
+          }
+        }
+      },
+      "return_structure": "KnowledgeBaseListResponse"
+    },
+    {
+      "name": "dongzhiyun_retrieve",
+      "method": "tools/call",
+      "description": "在东之韵知识库中检索相关切片和来源文档。",
+      "input_parameters": {
+        "question": {
+          "type": "string",
+          "required": true,
+          "default": null,
+          "maximum_length": 8192,
+          "description": "用户提出的自然语言问题，不能为空。"
+        },
+        "dataset_ids": {
+          "type": "array<string> | null",
+          "required": false,
+          "default": null,
+          "maximum_items": 200,
+          "description": "限定检索范围的知识库 ID 列表；null 表示由服务端按可访问范围处理。"
+        },
+        "document_ids": {
+          "type": "array<string> | null",
+          "required": false,
+          "default": null,
+          "maximum_items": 200,
+          "description": "限定检索范围的文档 ID 列表；null 表示不限定文档。"
+        },
+        "top_k": {
+          "type": "integer",
+          "required": false,
+          "default": 10,
+          "minimum": 1,
+          "maximum": 100,
+          "description": "最多返回的相关切片数；代码签名默认值为 10，并写入下游 payload 的 top_k 字段。"
+        },
+        "similarity_threshold": {
+          "type": "number",
+          "required": false,
+          "default": 0.2,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "相似度过滤阈值，低于该值的结果会被过滤。"
+        },
+        "vector_similarity_weight": {
+          "type": "number",
+          "required": false,
+          "default": 0.3,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "混合检索中向量相似度的权重。"
+        },
+        "keyword": {
+          "type": "boolean",
+          "required": false,
+          "default": false,
+          "description": "是否启用关键词检索；true 表示启用关键词匹配。"
+        }
+      },
+      "request_example": {
+        "jsonrpc": "2.0",
+        "id": "example-retrieve-001",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "question": "专精特新中小企业近两年每年研发费用最低额是多少",
+            "dataset_ids": [
+              "f28c583a8c8c11f1b4c38b5dc6e2c7d5"
+            ],
+            "document_ids": [],
+            "top_k": 10,
+            "similarity_threshold": 0.2,
+            "vector_similarity_weight": 0.3,
+            "keyword": false
+          }
+        }
+      },
+      "return_structure": "RetrievalResponse"
+    }
+  ],
+  "response_structures": {
+    "PingResponse": {
+      "ok": {
+        "type": "boolean",
+        "default": false,
+        "description": "API 是否访问成功。"
+      },
+      "base_url": {
+        "type": "string",
+        "default": "http://localhost:9380",
+        "description": "实际探测的东之韵 API 地址。"
+      },
+      "response": {
+        "type": "any",
+        "default": null,
+        "description": "上游 ping 接口的原始响应。"
+      },
+      "error_code": {
+        "type": "string | null",
+        "default": null,
+        "description": "机器可读的错误分类。"
+      },
+      "message": {
+        "type": "string | null",
+        "default": null,
+        "description": "面向 Agent 的错误原因。"
+      },
+      "next_step": {
+        "type": "string | null",
+        "default": null,
+        "description": "失败时建议采取的下一步处理方式。"
+      }
+    },
+    "KnowledgeBaseListResponse": {
+      "ok": {
+        "type": "boolean",
+        "default": false,
+        "description": "知识库列表请求是否成功。"
+      },
+      "items": {
+        "type": "array",
+        "default": [],
+        "items_schema": "KnowledgeBaseRecord",
+        "description": "当前页可访问的知识库对象列表。"
+      },
+      "total": {
+        "type": "integer",
+        "default": 0,
+        "description": "知识库总数。"
+      },
+      "page": {
+        "type": "integer",
+        "default": 1,
+        "description": "实际请求页码。"
+      },
+      "page_size": {
+        "type": "integer",
+        "default": 30,
+        "description": "实际请求页大小。"
+      },
+      "error_code": {
+        "type": "string | null",
+        "default": null,
+        "description": "失败时的机器可读错误分类。"
+      },
+      "message": {
+        "type": "string | null",
+        "default": null,
+        "description": "失败原因。"
+      },
+      "next_step": {
+        "type": "string | null",
+        "default": null,
+        "description": "失败时的下一步处理建议。"
+      }
+    },
+    "RetrievalResponse": {
+      "ok": {
+        "type": "boolean",
+        "default": false,
+        "description": "检索请求是否成功。"
+      },
+      "chunks": {
+        "type": "array",
+        "default": [],
+        "items_schema": "RetrievedChunk",
+        "description": "按相关性排序的检索切片列表。"
+      },
+      "doc_aggs": {
+        "type": "array",
+        "default": [],
+        "items_schema": "DocumentAggregation",
+        "description": "按来源文档聚合的命中统计。"
+      },
+      "total": {
+        "type": "integer",
+        "default": 0,
+        "description": "命中的切片总数。"
+      },
+      "error_code": {
+        "type": "string | null",
+        "default": null,
+        "description": "失败时的机器可读错误分类。"
+      },
+      "message": {
+        "type": "string | null",
+        "default": null,
+        "description": "失败原因。"
+      },
+      "next_step": {
+        "type": "string | null",
+        "default": null,
+        "description": "失败时的下一步处理建议。"
+      }
+    },
+    "KnowledgeBaseRecord": {
+      "id": { "type": "string", "default": null, "description": "知识库 ID，检索时传入 dataset_ids。" },
+      "name": { "type": "string", "default": null, "description": "知识库名称。" },
+      "description": { "type": "string", "default": "", "description": "知识库描述。" },
+      "avatar": { "type": "string | null", "default": null, "description": "知识库头像地址。" },
+      "tenant_id": { "type": "string", "default": null, "description": "租户 ID。" },
+      "created_by": { "type": "string | null", "default": null, "description": "创建者或租户关联标识。" },
+      "nickname": { "type": "string | null", "default": null, "description": "所属用户昵称。" },
+      "tenant_avatar": { "type": "string | null", "default": null, "description": "租户头像地址。" },
+      "language": { "type": "string | null", "default": null, "description": "知识库语言。" },
+      "permission": { "type": "string | null", "default": null, "description": "知识库访问权限范围。" },
+      "status": { "type": "string | null", "default": null, "description": "知识库状态。" },
+      "chunk_method": { "type": "string | null", "default": null, "description": "知识库切分方式。" },
+      "chunk_count": { "type": "integer | null", "default": null, "description": "知识库切片数量。" },
+      "document_count": { "type": "integer | null", "default": null, "description": "知识库文档数量。" },
+      "token_num": { "type": "integer | null", "default": null, "description": "知识库累计 Token 数量。" },
+      "embedding_model": { "type": "string | null", "default": null, "description": "向量模型标识。" },
+      "tenant_embd_id": { "type": "string | null", "default": null, "description": "租户向量配置 ID。" },
+      "similarity_threshold": { "type": "number | null", "default": null, "description": "知识库默认相似度阈值。" },
+      "vector_similarity_weight": { "type": "number | null", "default": null, "description": "知识库默认向量相似度权重。" },
+      "pagerank": { "type": "integer | null", "default": null, "description": "知识库排序辅助值。" },
+      "parser_config": { "type": "object | null", "default": null, "items_schema": "ParserConfig", "description": "解析与切片配置。" },
+      "pipeline_id": { "type": "string | null", "default": null, "description": "关联处理流程 ID。" },
+      "create_date": { "type": "string | null", "default": null, "description": "创建时间字符串。" },
+      "create_time": { "type": "integer | null", "default": null, "description": "创建时间戳。" },
+      "update_date": { "type": "string | null", "default": null, "description": "更新时间字符串。" },
+      "update_time": { "type": "integer | null", "default": null, "description": "更新时间戳。" },
+      "artifact_task_id": { "type": "string | null", "default": null, "description": "制品任务 ID。" },
+      "artifact_task_finish_at": { "type": "string | null", "default": null, "description": "制品任务完成时间。" },
+      "graphrag_task_id": { "type": "string | null", "default": null, "description": "GraphRAG 任务 ID。" },
+      "graphrag_task_finish_at": { "type": "string | null", "default": null, "description": "GraphRAG 任务完成时间。" },
+      "mindmap_task_id": { "type": "string | null", "default": null, "description": "思维导图任务 ID。" },
+      "mindmap_task_finish_at": { "type": "string | null", "default": null, "description": "思维导图任务完成时间。" },
+      "raptor_task_id": { "type": "string | null", "default": null, "description": "RAPTOR 任务 ID。" },
+      "raptor_task_finish_at": { "type": "string | null", "default": null, "description": "RAPTOR 任务完成时间。" },
+      "skill_task_id": { "type": "string | null", "default": null, "description": "技能任务 ID。" },
+      "skill_task_finish_at": { "type": "string | null", "default": null, "description": "技能任务完成时间。" }
+    },
+    "ParserConfig": {
+      "chunk_token_num": { "type": "integer | null", "default": null, "description": "单个切片 Token 上限。" },
+      "delimiter": { "type": "string | null", "default": null, "description": "文本切分分隔符集合。" },
+      "overlapped_percent": { "type": "integer | null", "default": null, "description": "相邻切片的重叠比例。" },
+      "enable_children": { "type": "boolean | null", "default": null, "description": "是否启用父子切片。" },
+      "children_delimiter": { "type": "string | null", "default": null, "description": "父子切片分隔符。" },
+      "parent_child": { "type": "object", "default": {}, "description": "父子切片详细配置。" },
+      "enable_metadata": { "type": "boolean | null", "default": null, "description": "是否启用元数据提取。" },
+      "built_in_metadata": { "type": "array", "default": [], "description": "内置元数据字段列表。" },
+      "metadata": { "type": "object", "default": {}, "description": "自定义元数据 Schema。" },
+      "auto_keywords": { "type": "integer | null", "default": null, "description": "自动关键词数量或开关。" },
+      "auto_questions": { "type": "integer | null", "default": null, "description": "自动问题生成数量或开关。" },
+      "topn_tags": { "type": "integer | null", "default": null, "description": "返回或生成的标签数量。" },
+      "toc_extraction": { "type": "boolean | null", "default": null, "description": "是否提取目录。" },
+      "html4excel": { "type": "boolean | null", "default": null, "description": "是否以 HTML 方式处理 Excel。" },
+      "layout_recognize": { "type": "string | null", "default": null, "description": "版面识别引擎，例如 MinerU。" },
+      "mineru_formula_enable": { "type": "boolean | null", "default": null, "description": "MinerU 是否解析公式。" },
+      "mineru_table_enable": { "type": "boolean | null", "default": null, "description": "MinerU 是否解析表格。" },
+      "mineru_lang": { "type": "string | null", "default": null, "description": "MinerU 解析语言。" },
+      "mineru_parse_method": { "type": "string | null", "default": null, "description": "MinerU 解析模式。" },
+      "llm_id": { "type": "string | null", "default": null, "description": "解析或总结使用的 LLM 标识。" },
+      "graphrag": { "type": "object | null", "default": null, "description": "GraphRAG 配置对象。" },
+      "raptor": { "type": "object | null", "default": null, "description": "RAPTOR 层级摘要配置。" },
+      "image_context_size": { "type": "integer | null", "default": null, "description": "图像上下文窗口大小。" },
+      "image_table_context_window": { "type": "integer | null", "default": null, "description": "图像表格上下文窗口大小。" },
+      "table_context_size": { "type": "integer | null", "default": null, "description": "表格上下文大小。" }
+    },
+    "RetrievedChunk": {
+      "id": { "type": "string", "default": null, "description": "当前切片 ID。" },
+      "content": { "type": "string", "default": null, "description": "检索切片正文，可能包含 HTML 表格。" },
+      "content_ltks": { "type": "string", "default": "", "description": "分词或检索预处理后的文本。" },
+      "dataset_id": { "type": "string", "default": null, "description": "所属知识库 ID。" },
+      "document_id": { "type": "string", "default": null, "description": "来源文档 ID。" },
+      "document_keyword": { "type": "string", "default": null, "description": "来源文档名称。" },
+      "doc_type_kwd": { "type": "string", "default": "", "description": "文档类型，例如 table。" },
+      "image_id": { "type": "string", "default": "", "description": "关联图片 ID。" },
+      "row_id": { "type": "string | null", "default": null, "description": "表格行 ID。" },
+      "important_keywords": { "type": "array<string>", "default": [], "description": "切片重要关键词。" },
+      "tag_kwd": { "type": "array<string>", "default": [], "description": "切片标签关键词。" },
+      "mom_id": { "type": "string", "default": "", "description": "父切片或 MOM 关联 ID。" },
+      "positions": { "type": "array<array<integer | number>>", "default": [], "description": "原文位置坐标，用于定位信息。" },
+      "similarity": { "type": "number", "default": null, "description": "综合相似度分数。" },
+      "term_similarity": { "type": "number", "default": null, "description": "关键词匹配相似度。" },
+      "vector_similarity": { "type": "number", "default": null, "description": "向量相似度。" }
+    },
+    "DocumentAggregation": {
+      "doc_id": { "type": "string", "default": null, "description": "聚合统计中的文档 ID。" },
+      "doc_name": { "type": "string", "default": null, "description": "聚合统计中的文档名称。" },
+      "count": { "type": "integer", "default": null, "description": "该文档命中的切片数量。" }
+    },
+    "ErrorResponse": {
+      "ok": { "type": "boolean", "default": false, "description": "业务请求失败标志。" },
+      "error_code": { "type": "string", "default": null, "description": "机器可读的错误分类。" },
+      "message": { "type": "string", "default": null, "description": "面向 Agent 的错误原因。" },
+      "next_step": { "type": "string", "default": null, "description": "建议的下一步处理方式。" }
+    }
+  },
+  "mcp_response_envelope": {
+    "jsonrpc": { "type": "string", "value": "2.0", "description": "JSON-RPC 协议版本。" },
+    "id": { "type": "string | integer", "description": "请求和响应的关联标识。" },
+    "result.content": { "type": "array", "description": "MCP 内容块数组，text 通常是 JSON 字符串。" },
+    "result.content[].type": { "type": "string", "value": "text", "description": "内容块类型。" },
+    "result.content[].text": { "type": "string", "description": "结构化结果序列化后的 JSON 文本，必要时需要二次 JSON.parse。" },
+    "result.structuredContent": { "type": "object", "description": "供 Agent 直接消费的结构化对象。" },
+    "result.isError": { "type": "boolean", "default": false, "description": "MCP 工具层错误标志；业务错误还要检查结构化结果中的 ok。" }
+  },
+  "mcp_response_example": {
+    "jsonrpc": "2.0",
+    "id": "example-retrieve-001",
+    "result": {
+      "content": [
+        {
+          "type": "text",
+          "text": "{\"ok\":true,\"chunks\":[],\"doc_aggs\":[],\"total\":0}"
+        }
+      ],
+      "structuredContent": {
+        "ok": true,
+        "chunks": [],
+        "doc_aggs": [],
+        "total": 0
+      },
+      "isError": false
+    }
+  },
+  "call_history_summary": {
+    "source": "本轮会话中已记录的 MCP 工具调用",
+    "requested_context": "结合之前 10 条 MCP 调用工具",
+    "unique_request_count": 9,
+    "observed_call_count": 12,
+    "deduplication_key": [
+      "params.name",
+      "params.arguments"
+    ],
+    "duplicate_policy": "完全相同的工具名和 arguments 只保留一条，并通过 observed_count 记录实际出现次数。",
+    "ordering_note": "部分 keyword=true 和 keyword=false 检索可能并发发起，文件只保证请求编号，不推断未记录的严格时间顺序。"
+  },
+  "recent_unique_requests": [
+    {
+      "request_no": 1,
+      "observed_count": 4,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-001",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_list_knowledge_bases",
+          "arguments": {
+            "page": 1,
+            "page_size": 20
+          }
+        }
+      }
+    },
+    {
+      "request_no": 2,
+      "observed_count": 1,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-002",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "dataset_ids": ["f28c583a8c8c11f1b4c38b5dc6e2c7d5"],
+            "question": "新版《优质中小企业梯度培育管理办法》实施日期 发布日期 工信部企业〔2026〕2号 什么时候施行",
+            "top_k": 10,
+            "keyword": true
+          }
+        }
+      }
+    },
+    {
+      "request_no": 3,
+      "observed_count": 1,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-003",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "dataset_ids": ["f28c583a8c8c11f1b4c38b5dc6e2c7d5"],
+            "question": "新版《优质中小企业梯度培育管理办法》实施日期 发布日期 工信部企业〔2026〕2号 什么时候施行",
+            "top_k": 10,
+            "keyword": false
+          }
+        }
+      }
+    },
+    {
+      "request_no": 4,
+      "observed_count": 1,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-004",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "dataset_ids": ["f28c583a8c8c11f1b4c38b5dc6e2c7d5"],
+            "question": "专精特新中小企业近两年每年研发费用最低额是多少 研发费用总额 研发投入强度 2026 安徽 申报条件",
+            "top_k": 10,
+            "keyword": true
+          }
+        }
+      }
+    },
+    {
+      "request_no": 5,
+      "observed_count": 1,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-005",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "dataset_ids": ["f28c583a8c8c11f1b4c38b5dc6e2c7d5"],
+            "question": "专精特新中小企业近两年每年研发费用最低额是多少 研发费用总额 研发投入强度 2026 安徽 申报条件",
+            "top_k": 10,
+            "keyword": false
+          }
+        }
+      }
+    },
+    {
+      "request_no": 6,
+      "observed_count": 1,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-006",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "dataset_ids": ["f28c583a8c8c11f1b4c38b5dc6e2c7d5"],
+            "question": "申报书要填企业基本信息吗 项目申报书 企业基本情况 基本信息 必填字段 企业概况",
+            "top_k": 10,
+            "keyword": true
+          }
+        }
+      }
+    },
+    {
+      "request_no": 7,
+      "observed_count": 1,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-007",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "dataset_ids": ["f28c583a8c8c11f1b4c38b5dc6e2c7d5"],
+            "question": "申报书要填企业基本信息吗 项目申报书 企业基本情况 基本信息 必填字段 企业概况",
+            "top_k": 10,
+            "keyword": false
+          }
+        }
+      }
+    },
+    {
+      "request_no": 8,
+      "observed_count": 1,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-008",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "dataset_ids": ["f28c583a8c8c11f1b4c38b5dc6e2c7d5"],
+            "question": "申报书中是否要填写日期 申报日期 填报时间 成立时间 项目起止日期 必填 自动导入",
+            "top_k": 10,
+            "keyword": true
+          }
+        }
+      }
+    },
+    {
+      "request_no": 9,
+      "observed_count": 1,
+      "raw_request": {
+        "jsonrpc": "2.0",
+        "id": "export-009",
+        "method": "tools/call",
+        "params": {
+          "name": "dongzhiyun_retrieve",
+          "arguments": {
+            "dataset_ids": ["f28c583a8c8c11f1b4c38b5dc6e2c7d5"],
+            "question": "申报书中是否要填写日期 申报日期 填报时间 成立时间 项目起止日期 必填 自动导入",
+            "top_k": 10,
+            "keyword": false
+          }
+        }
+      }
+    }
+  ]
+}
