@@ -10,6 +10,10 @@ server {
     root /usr/share/nginx/html;
     index index.html;
     client_max_body_size 1g;
+    # Re-resolve Compose service names after a backend container is recreated.
+    resolver 127.0.0.11 valid=10s ipv6=off;
+    set $backend_api_upstream ${BACKEND_API_URL};
+    set $backend_admin_upstream ${BACKEND_ADMIN_URL};
 
     gzip on;
     gzip_min_length 1k;
@@ -24,7 +28,7 @@ server {
     }
 
     location ^~ /api/v1/admin {
-        proxy_pass ${BACKEND_ADMIN_URL};
+        proxy_pass $backend_admin_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
@@ -39,7 +43,7 @@ server {
     }
 
     location ~ ^/(api|v1)(/|$) {
-        proxy_pass ${BACKEND_API_URL};
+        proxy_pass $backend_api_upstream;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;

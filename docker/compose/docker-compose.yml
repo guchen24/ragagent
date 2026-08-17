@@ -23,10 +23,10 @@ services:
       MCP_MODE: ${MCP_MODE:-host}
       MCP_HOST_API_KEY: ${MCP_HOST_API_KEY:-}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost}
-    ports:
-      - ${BACKEND_BIND_ADDRESS:-127.0.0.1}:${BACKEND_HOST_PORT:-9380}:9380
-      - ${BACKEND_BIND_ADDRESS:-127.0.0.1}:${ADMIN_HOST_PORT:-9381}:9381
-      - ${BACKEND_BIND_ADDRESS:-127.0.0.1}:${MCP_HOST_PORT:-9382}:9382
+    expose:
+      - "9380"
+      - "9381"
+      - "9382"
     volumes:
       - ./ragflow-logs:/ragflow/logs
     networks:
