@@ -7,3 +7,11 @@ storybook-static
 .env
 .env.*
 !.env.example
+.git
+.github
+docs
+scripts
+README.md
+SECURITY.md
+LICENSE
+NOTICE

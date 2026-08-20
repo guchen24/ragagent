@@ -7,7 +7,6 @@ import { viteStaticCopy } from 'vite-plugin-static-copy';
 import { appName } from '../src/conf.json';
 
 const projectRoot = path.resolve(__dirname, '..');
-const repoRoot = path.resolve(projectRoot, '..');
 
 // Inject code location data attributes for react-dev-inspector
 const inspectorBabelPlugin = (): import('vite').Plugin => ({
@@ -179,8 +178,6 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': path.resolve(projectRoot, 'src'),
-        '@parent': projectRoot,
-        '@repo': repoRoot,
       },
     },
     css: {

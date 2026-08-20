@@ -1,0 +1,2 @@
+*.sh text eol=lf
+nginx/40-render-config.sh text eol=lf executable

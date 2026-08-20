@@ -10,6 +10,7 @@ ARG NPM_REGISTRY=https://registry.npmjs.org
 ARG NPM_VERSION=11.6.2
 ARG VITE_BASE_URL=/
 ARG NODE_MAX_OLD_SPACE_SIZE=4096
+ARG APP_VERSION=1.0.0
 ENV VITE_BASE_URL=${VITE_BASE_URL} \
     VITE_BUILD_SOURCEMAP=false \
     VITE_MINIFY=esbuild \
@@ -44,6 +45,12 @@ RUN --mount=type=cache,id=dongzhiyun-frontend-npm-v2,target=/root/.npm,sharing=l
     npm run build
 
 FROM nginx:alpine AS runtime
+
+ARG APP_VERSION=1.0.0
+LABEL org.opencontainers.image.title="Dongzhiyun Frontend" \
+      org.opencontainers.image.description="Dongzhiyun browser UI and same-origin API gateway" \
+      org.opencontainers.image.version="${APP_VERSION}" \
+      org.opencontainers.image.source="https://github.com/guchen24/dongzhiyun-frontend"
 
 ENV BACKEND_API_URL=http://backend:9380 \
     BACKEND_ADMIN_URL=http://backend:9381

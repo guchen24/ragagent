@@ -1,0 +1,15 @@
+node_modules/
+node_modules_bak/
+dist/
+coverage/
+storybook-static/
+.vite-cache/
+.npm/
+*.log
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.DS_Store
+.claude/

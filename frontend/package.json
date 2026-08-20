@@ -2,7 +2,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Dongzhiyun Web Frontend migrated to Vite",
-  "author": "bill",
+  "author": "Dongzhiyun",
   "type": "module",
   "scripts": {
     "build": "vite build --config config/vite.config.ts --mode production",
