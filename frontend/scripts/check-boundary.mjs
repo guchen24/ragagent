@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-const viteConfig = readFileSync('config/vite.config.ts', 'utf8');
-const tsConfig = readFileSync('config/tsconfig.json', 'utf8');
-const dockerfile = readFileSync('Dockerfile', 'utf8');
-const nginxConfig = readFileSync('nginx/default.conf.template', 'utf8');
+const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const readFromRoot = (relativePath) => readFileSync(resolve(repositoryRoot, relativePath), 'utf8');
+
+const viteConfig = readFromRoot('config/vite.config.ts');
+const tsConfig = readFromRoot('config/tsconfig.json');
+const dockerfile = readFromRoot('Dockerfile');
+const nginxConfig = readFromRoot('nginx/default.conf.template');
 
 for (const forbidden of ['repoRoot', '@repo', '@parent']) {
   assert.equal(
