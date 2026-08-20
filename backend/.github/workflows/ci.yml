@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Validate Python syntax
+        run: python -m compileall -q python/admin python/api python/common python/rag python/memory
+      - name: Validate repository boundary
+        run: python tests/architecture/test_repository_boundary.py
+      - name: Validate shell syntax
+        run: bash -n docker/entrypoint.sh scripts/*.sh tools/build.sh tests/run_go_tests.sh
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: false
+          build-args: |
+            APP_VERSION=ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

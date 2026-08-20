@@ -11,3 +11,11 @@ tools/example
 tools/ragflow_deps
 *.log
 .env
+.git
+.github
+deploy
+/scripts
+README.md
+SECURITY.md
+LICENSE
+NOTICE

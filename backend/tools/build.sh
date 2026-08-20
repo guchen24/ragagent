@@ -9,9 +9,9 @@ NC='\033[0m' # No Color
 
 # Get script directory
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PROJECT_ROOT="$REPO_ROOT/backend/go"
-TOOLS_ROOT="$REPO_ROOT/backend/tools"
+REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
+PROJECT_ROOT="$REPO_ROOT/go"
+TOOLS_ROOT="$REPO_ROOT/tools"
 
 # Build directories
 CPP_DIR="$PROJECT_ROOT/internal/binding/cpp"

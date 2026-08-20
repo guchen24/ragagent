@@ -1,0 +1,15 @@
+schema_version: 1
+api_contract: v1
+updated: "2026-08-20"
+
+tested_pairs:
+  - frontend: ">=1.0.0 <2.0.0"
+    backend: ">=1.0.0 <2.0.0"
+    api_contract: v1
+    status: supported
+
+policy:
+  independent_versioning: true
+  production_pin: digest
+  breaking_change: increment_api_contract_major
+  rollback: retain_previous_frontend_and_backend_digests

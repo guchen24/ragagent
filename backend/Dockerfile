@@ -24,7 +24,12 @@ SHELL ["/bin/bash", "-c"]
 WORKDIR /ragflow
 
 ARG NEED_MIRROR=0
-ARG APP_VERSION=dev84
+ARG APP_VERSION=1.0.0
+
+LABEL org.opencontainers.image.title="Dongzhiyun Backend" \
+      org.opencontainers.image.description="Dongzhiyun API, admin, ingestion workers and optional MCP service" \
+      org.opencontainers.image.version="${APP_VERSION}" \
+      org.opencontainers.image.source="https://github.com/guchen24/dongzhiyun-backend"
 
 # The upstream image supplies the native parsing/runtime assets. This image
 # removes the bundled web runtime and overlays the complete local backend.
